@@ -15,7 +15,7 @@ ZeroEgress DevSec Suite (**RedacTrail** and **PipeGuard**) is architected so tha
 Every page of the ZeroEgress Web Studio enforces a strict Content Security Policy (via HTML `<meta http-equiv="Content-Security-Policy">` and Cloudflare `_headers` on Track B):
 
 ```text
-default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; worker-src 'self' blob:; form-action 'none'; base-uri 'self';
+default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self'; worker-src 'self' blob:; object-src 'none'; form-action 'none'; base-uri 'self';
 ```
 
 - `connect-src 'self'` structurally blocks third-party `fetch`, `XHR`, WebSocket, and `sendBeacon` egress at the browser engine level.

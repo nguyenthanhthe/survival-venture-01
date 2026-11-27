@@ -170,4 +170,80 @@ describe('@suite/reporters renderComplianceHtml', () => {
     expect(html).not.toContain(rawStripe);
     expect(html).not.toContain('TopSecretDbPass99');
   });
+
+  it('neutralizes runtime finding.severity XSS/attribute-breakout payloads and handles missing finding.standards cleanly', () => {
+    const scriptSeverity = '"><script>alert(1)</script><span class="' as unknown as AuditFinding['severity'];
+    const attrSeverity = '" autofocus onfocus=alert(1) x="' as unknown as AuditFinding['severity'];
+    const protoSeverity = 'toString' as unknown as AuditFinding['severity'];
+    const missingStandards = undefined as unknown as string[];
+
+    const html = renderComplianceHtml({
+      tool: 'pipeguard',
+      generatedAt: '2026-11-27T16:50:00Z',
+      files: [],
+      findings: [
+        makeFinding({
+          id: 'PG-XSS-1',
+          tool: 'pipeguard',
+          severity: scriptSeverity,
+          standards: ['OWASP-CICD-1'],
+        }),
+        makeFinding({
+          id: 'PG-XSS-2',
+          tool: 'pipeguard',
+          severity: attrSeverity,
+          standards: missingStandards,
+        }),
+        makeFinding({
+          id: 'PG-PROTO-3',
+          tool: 'pipeguard',
+          severity: protoSeverity,
+          standards: missingStandards,
+        }),
+      ],
+    });
+
+    expect(html).not.toMatch(/<script\b/i);
+    expect(html).not.toMatch(/<[^>]*\bonfocus\s*=/i);
+    expect(html).not.toMatch(/<[^>]*\bautofocus\b/i);
+    expect(html).not.toContain('class="badge sev-"');
+    expect(html).not.toContain('class="badge sev-toString"');
+    expect(html).toContain(
+      '<span class="badge sev-info">&quot;&gt;&lt;script&gt;alert(1)&lt;/script&gt;&lt;span class=&quot;</span>',
+    );
+    expect(html).toContain(
+      '<span class="badge sev-info">&quot; autofocus onfocus=alert(1) x=&quot;</span>',
+    );
+    expect(html).toContain('<span class="badge sev-info">toString</span>');
+  });
+
+  it('scrubs JSON-quoted secrets, @-containing URI passwords, case-insensitive Bearer tokens, and single-asterisk passwords in HTML reports', () => {
+    const html = renderComplianceHtml({
+      tool: 'redactrail',
+      generatedAt: '2026-11-27T16:50:00Z',
+      files: [],
+      findings: [
+        makeFinding({
+          id: 'RT-BYPASS-1',
+          message:
+            '{"password": "SuperJsonSecret123", "api_key": "JsonApiKey987654"} postgres://admin:P@ssword99@db.local:5432/prod',
+          remediation:
+            'Authorization: bearer OpaqueLowerToken987654321 and BEARER OpaqueUpperToken987654321',
+          maskedExcerpt: 'password=MyP@ss*Word9876',
+        }),
+      ],
+    });
+
+    for (const leaked of [
+      'SuperJsonSecret123',
+      'JsonApiKey987654',
+      'P@ssword99',
+      'ssword99',
+      'OpaqueLowerToken987654321',
+      'OpaqueUpperToken987654321',
+      'MyP@ss*Word9876',
+    ]) {
+      expect(html).not.toContain(leaked);
+    }
+  });
 });

@@ -95,4 +95,38 @@ describe('@suite/reporters toJunitXml', () => {
     expect(xml).not.toContain(']]>');
     expect(xml).toContain('🔒');
   });
+
+  it('scrubs JSON-quoted secrets, @-containing URI passwords, case-insensitive Bearer tokens, and single-asterisk passwords in JUnit XML', () => {
+    const finding: AuditFinding = {
+      id: 'RT-BYPASS-JUNIT',
+      tool: 'redactrail',
+      severity: 'high',
+      category: 'secret',
+      title: 'Bypass regression check',
+      message:
+        '{"password": "SuperJsonSecret123", "api_key": "JsonApiKey987654"} postgres://admin:P@ssword99@db.local:5432/prod',
+      file: 'logs/har.json',
+      line: 10,
+      column: 2,
+      standards: ['SOC2-CC6.1'],
+      remediation:
+        'Authorization: bearer OpaqueLowerToken987654321 and BEARER OpaqueUpperToken987654321',
+      maskedExcerpt: 'password=MyP@ss*Word9876',
+    };
+
+    const xml = toJunitXml('redactrail', [finding]);
+    assertStrictXml10Parseable(xml);
+
+    for (const leaked of [
+      'SuperJsonSecret123',
+      'JsonApiKey987654',
+      'P@ssword99',
+      'ssword99',
+      'OpaqueLowerToken987654321',
+      'OpaqueUpperToken987654321',
+      'MyP@ss*Word9876',
+    ]) {
+      expect(xml).not.toContain(leaked);
+    }
+  });
 });

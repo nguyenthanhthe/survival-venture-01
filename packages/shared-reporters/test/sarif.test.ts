@@ -176,4 +176,56 @@ describe('@suite/reporters toSarif', () => {
     expect(rawSarif).not.toContain(rawJwt);
     expect(() => JSON.parse(rawSarif)).not.toThrow();
   });
+
+  it('handles lone UTF-16 surrogates, valid astral emoji, and leading-slash drive prefixes in finding.file without throwing', () => {
+    const rawSarif = toSarif({
+      tool: 'redactrail',
+      version: '1.0.0',
+      findings: [
+        makeFinding({ id: 'RT-SURR-1', tool: 'redactrail', file: 'dir/bad\uD800file.env' }),
+        makeFinding({ id: 'RT-EMOJI-2', tool: 'redactrail', file: 'dir/🔒.env' }),
+        makeFinding({ id: 'RT-DRIVE-3', tool: 'redactrail', file: '///C:/dir/sub/file.yml' }),
+      ],
+    });
+    const parsed = JSON.parse(rawSarif) as SarifLog;
+    const results = parsed.runs[0]?.results ?? [];
+
+    expect(results[0]?.locations[0]?.physicalLocation.artifactLocation.uri).toBe('dir/badfile.env');
+    expect(results[1]?.locations[0]?.physicalLocation.artifactLocation.uri).toBe(
+      'dir/%F0%9F%94%92.env',
+    );
+    expect(results[2]?.locations[0]?.physicalLocation.artifactLocation.uri).toBe(
+      'dir/sub/file.yml',
+    );
+  });
+
+  it('scrubs JSON-quoted secrets, @-containing URI passwords, case-insensitive Bearer tokens, and single-asterisk passwords in SARIF', () => {
+    const rawSarif = toSarif({
+      tool: 'redactrail',
+      version: '1.0.0',
+      findings: [
+        makeFinding({
+          id: 'RT-BYPASS-SARIF',
+          tool: 'redactrail',
+          message:
+            '{"password": "SuperJsonSecret123", "api_key": "JsonApiKey987654"} postgres://admin:P@ssword99@db.local:5432/prod',
+          remediation: 'Authorization: bearer OpaqueLowerToken987654321 BEARER OpaqueUpperToken987654321',
+          maskedExcerpt: 'password=MyP@ss*Word9876',
+        }),
+      ],
+    });
+
+    for (const leaked of [
+      'SuperJsonSecret123',
+      'JsonApiKey987654',
+      'P@ssword99',
+      'ssword99',
+      'OpaqueLowerToken987654321',
+      'OpaqueUpperToken987654321',
+      'MyP@ss*Word9876',
+    ]) {
+      expect(rawSarif).not.toContain(leaked);
+    }
+    expect(() => JSON.parse(rawSarif)).not.toThrow();
+  });
 });

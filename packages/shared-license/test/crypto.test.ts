@@ -3,8 +3,15 @@ import {
   decodeBase64UrlStrict,
   generateKeyPair,
   signLicensePayload,
+  type LicenseAlgorithm,
   type LicensePayload,
 } from '../src/index.js';
+import {
+  sanitizePrivateJwk,
+  sanitizePublicJwk,
+  toArrayBufferBytes,
+  verifyRawSignature,
+} from '../src/crypto.js';
 
 const samplePayload: LicensePayload = {
   v: 1,
@@ -83,5 +90,34 @@ describe('@suite/license WebCrypto keygen & signing', () => {
     await expect(signLicensePayload(samplePayload, ecPair.publicJwk, 'ES256')).rejects.toThrow();
     await expect(signLicensePayload(samplePayload, edPair.privateJwk, 'ES256')).rejects.toThrow();
     await expect(signLicensePayload(samplePayload, ecPair.privateJwk, 'EdDSA')).rejects.toThrow();
+  });
+
+  it('rejects unsupported runtime algorithm strings instead of falling through to Ed25519', async () => {
+    const edPair = await generateKeyPair('EdDSA');
+    const hs256 = 'HS256' as unknown as LicenseAlgorithm;
+    const rs256 = 'RS256' as unknown as LicenseAlgorithm;
+
+    await expect(generateKeyPair(hs256)).rejects.toThrow(/Unsupported license algorithm/);
+    await expect(generateKeyPair(rs256)).rejects.toThrow(/Unsupported license algorithm/);
+    await expect(signLicensePayload(samplePayload, edPair.privateJwk, hs256)).rejects.toThrow(
+      /Unsupported license algorithm/,
+    );
+    await expect(signLicensePayload(samplePayload, edPair.privateJwk, rs256)).rejects.toThrow(
+      /Unsupported license algorithm/,
+    );
+
+    expect(sanitizePublicJwk(edPair.publicJwk, hs256)).toBeNull();
+    expect(sanitizePublicJwk(edPair.publicJwk, rs256)).toBeNull();
+    expect(sanitizePrivateJwk(edPair.privateJwk, hs256)).toBeNull();
+    expect(sanitizePrivateJwk(edPair.privateJwk, rs256)).toBeNull();
+
+    const sigBuf = new Uint8Array(new ArrayBuffer(64));
+    const verifyRes = await verifyRawSignature(
+      hs256,
+      edPair.publicJwk,
+      toArrayBufferBytes('ZS1E.test'),
+      sigBuf,
+    );
+    expect(verifyRes).toEqual({ ok: false, error: 'INVALID_SIGNATURE' });
   });
 });

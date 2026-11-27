@@ -33,8 +33,14 @@ const SEVERITY_RANK: Readonly<Record<Severity, number>> = {
   info: 4,
 };
 
+function normalizeSeverity(severity: Severity): Severity {
+  return typeof severity === 'string' && Object.prototype.hasOwnProperty.call(SEVERITY_RANK, severity)
+    ? severity
+    : 'info';
+}
+
 function mapSeverityToSarifLevel(severity: Severity): SarifLevel {
-  switch (severity) {
+  switch (normalizeSeverity(severity)) {
     case 'critical':
     case 'high':
       return 'error';
@@ -47,7 +53,7 @@ function mapSeverityToSarifLevel(severity: Severity): SarifLevel {
 }
 
 function mapSeverityToSecurityScore(severity: Severity): string {
-  switch (severity) {
+  switch (normalizeSeverity(severity)) {
     case 'critical':
       return '9.5';
     case 'high':
@@ -65,7 +71,7 @@ function dedupeStrings(items: readonly string[]): string[] {
   const seen = new Set<string>();
   const out: string[] = [];
   for (const raw of items) {
-    const trimmed = raw.trim();
+    const trimmed = scrubRawSecrets(String(raw ?? '').trim());
     if (trimmed.length > 0 && !seen.has(trimmed)) {
       seen.add(trimmed);
       out.push(trimmed);
@@ -79,7 +85,7 @@ function buildRuleHelpMarkdown(finding: AuditFinding, ruleId: string): string {
   const remediation = scrubRawSecrets(
     finding.remediation?.trim() || 'Review and remediate this finding.',
   );
-  const standards = dedupeStrings(finding.standards ?? []);
+  const standards = dedupeStrings(Array.isArray(finding.standards) ? finding.standards : []);
   const lines = [`### ${ruleId}: ${title}`, '', `**Remediation:** ${remediation}`];
   if (standards.length > 0) {
     lines.push('', `**Standards:** ${standards.join(', ')}`);
@@ -102,7 +108,8 @@ export function toSarif(opts: SarifExportOptions): string {
 
   for (const finding of opts.findings) {
     const ruleId = finding.id?.trim() || 'UNKNOWN-RULE';
-    const standards = dedupeStrings(finding.standards ?? []);
+    const severity = normalizeSeverity(finding.severity);
+    const standards = dedupeStrings(Array.isArray(finding.standards) ? finding.standards : []);
     const existingIdx = ruleIndexById.get(ruleId);
 
     let ruleIndex: number;
@@ -128,25 +135,23 @@ export function toSarif(opts: SarifExportOptions): string {
           markdown: buildRuleHelpMarkdown(finding, ruleId),
         },
         defaultConfiguration: {
-          level: mapSeverityToSarifLevel(finding.severity),
+          level: mapSeverityToSarifLevel(severity),
         },
         properties: {
           tags: standards,
           category: finding.category?.trim() || 'general',
-          severity: finding.severity,
-          'security-severity': mapSeverityToSecurityScore(finding.severity),
+          severity,
+          'security-severity': mapSeverityToSecurityScore(severity),
         },
       });
     } else {
       ruleIndex = existingIdx;
       const existingRule = rules[existingIdx];
       if (existingRule) {
-        if (SEVERITY_RANK[finding.severity] < SEVERITY_RANK[existingRule.properties.severity]) {
-          existingRule.defaultConfiguration.level = mapSeverityToSarifLevel(finding.severity);
-          existingRule.properties.severity = finding.severity;
-          existingRule.properties['security-severity'] = mapSeverityToSecurityScore(
-            finding.severity,
-          );
+        if (SEVERITY_RANK[severity] < SEVERITY_RANK[existingRule.properties.severity]) {
+          existingRule.defaultConfiguration.level = mapSeverityToSarifLevel(severity);
+          existingRule.properties.severity = severity;
+          existingRule.properties['security-severity'] = mapSeverityToSecurityScore(severity);
         }
         if (standards.length > 0) {
           existingRule.properties.tags = dedupeStrings([
@@ -184,7 +189,7 @@ export function toSarif(opts: SarifExportOptions): string {
     results.push({
       ruleId,
       ruleIndex,
-      level: mapSeverityToSarifLevel(finding.severity),
+      level: mapSeverityToSarifLevel(severity),
       message: {
         text: scrubRawSecrets(finding.message?.trim() || finding.title?.trim() || ruleId),
       },
@@ -199,7 +204,7 @@ export function toSarif(opts: SarifExportOptions): string {
         },
       ],
       properties: {
-        severity: finding.severity,
+        severity,
         category: finding.category?.trim() || 'general',
         standards,
         remediation: scrubRawSecrets(finding.remediation?.trim() || ''),

@@ -45,20 +45,24 @@ export function toJunitXml(tool: ToolId, findings: AuditFinding[]): string {
   ];
 
   for (const finding of findings) {
-    const file = finding.file?.trim() || tool;
+    const file = scrubRawSecrets(finding.file?.trim() || tool);
     const line = clampPositiveInt(finding.line, 1);
     const col = clampPositiveInt(finding.column, 1);
     const ruleId = finding.id?.trim() || 'UNKNOWN-RULE';
+    const safeSeverity = String(finding.severity ?? 'info').toUpperCase();
     const title = scrubRawSecrets(finding.title?.trim() || ruleId);
     const safeMsg = scrubRawSecrets(finding.message?.trim() || title);
     const attrMsg = safeMsg.replace(/\r?\n/g, ' ').trim();
     const safeRemediation = scrubRawSecrets(finding.remediation?.trim() || '');
     const safeExcerpt = formatMaskedExcerpt(finding.maskedExcerpt, 160);
-    const standards = (finding.standards ?? []).map((s) => s.trim()).filter((s) => s.length > 0);
+    const rawStandards = Array.isArray(finding.standards) ? finding.standards : [];
+    const standards = rawStandards
+      .map((s) => scrubRawSecrets(String(s ?? '').trim()))
+      .filter((s) => s.length > 0);
 
     const bodyLines: string[] = [
       `Rule: ${ruleId}`,
-      `Severity: ${finding.severity.toUpperCase()}`,
+      `Severity: ${safeSeverity}`,
       `Category: ${finding.category?.trim() || 'general'}`,
       `Location: ${file}:${line}:${col}`,
       `Message: ${safeMsg}`,
@@ -74,7 +78,7 @@ export function toJunitXml(tool: ToolId, findings: AuditFinding[]): string {
     }
 
     const testcaseName = `[${ruleId}] ${title} (${file}:${line}:${col})`;
-    const failureType = `${finding.severity.toUpperCase()}:${finding.category?.trim() || 'general'}`;
+    const failureType = `${safeSeverity}:${finding.category?.trim() || 'general'}`;
 
     lines.push(
       `    <testcase classname="${escapeXml(file)}" name="${escapeXml(testcaseName)}" time="0">`,

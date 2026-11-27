@@ -22,6 +22,8 @@ export {
   DEFAULT_CHECKOUT_URLS,
   DEFAULT_COMMERCE_CONFIG,
   sanitizeHttpsUrl,
+  isBlockedCheckoutHost,
+  sanitizeCheckoutUrl,
   normalizeDeployMode,
   detectCommerceProvider,
   createCommerceConfig,

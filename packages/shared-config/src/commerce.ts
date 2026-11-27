@@ -58,7 +58,8 @@ export const DEFAULT_COMMERCE_CONFIG: Readonly<CommerceConfig> = Object.freeze({
 const ALLOWED_ACTIVE_PROVIDERS: ReadonlySet<string> = new Set(['polar', 'creem', 'gumroad']);
 
 /**
- * Validates and normalizes an HTTPS URL. Rejects http:, javascript:, data:, and malformed URLs.
+ * Validates and normalizes an HTTPS URL. Rejects http:, javascript:, data:,
+ * embedded credentials (user:pass@), and malformed URLs.
  */
 export function sanitizeHttpsUrl(raw?: string): string {
   if (typeof raw !== 'string') return '';
@@ -66,10 +67,37 @@ export function sanitizeHttpsUrl(raw?: string): string {
   if (!trimmed) return '';
   try {
     const parsed = new URL(trimmed);
-    if (parsed.protocol !== 'https:' || !parsed.hostname) {
+    if (parsed.protocol !== 'https:' || !parsed.hostname || parsed.username || parsed.password) {
       return '';
     }
     return parsed.toString();
+  } catch {
+    return '';
+  }
+}
+
+/**
+ * Returns true if a hostname belongs to a deprecated/closed checkout provider
+ * (e.g. Lemon Squeezy, closed Nov 16, 2026).
+ */
+export function isBlockedCheckoutHost(hostname: string): boolean {
+  const host = hostname.trim().toLowerCase().replace(/\.+$/, '');
+  return host === 'lemonsqueezy.com' || host.endsWith('.lemonsqueezy.com');
+}
+
+/**
+ * Sanitizes a checkout URL: requires HTTPS, rejects embedded credentials,
+ * and unconditionally blocks deprecated/closed hosts (e.g. Lemon Squeezy).
+ */
+export function sanitizeCheckoutUrl(raw?: string): string {
+  const clean = sanitizeHttpsUrl(raw);
+  if (!clean) return '';
+  try {
+    const parsed = new URL(clean);
+    if (isBlockedCheckoutHost(parsed.hostname)) {
+      return '';
+    }
+    return clean;
   } catch {
     return '';
   }
@@ -96,7 +124,7 @@ export function detectCommerceProvider(
   explicitProvider?: string,
 ): CommerceProvider {
   const validUrls = Object.values(checkoutUrls)
-    .map((url) => sanitizeHttpsUrl(url))
+    .map((url) => sanitizeCheckoutUrl(url))
     .filter((url) => url.length > 0);
 
   if (validUrls.length === 0) {
@@ -112,7 +140,7 @@ export function detectCommerceProvider(
 
   for (const url of validUrls) {
     try {
-      const host = new URL(url).hostname.toLowerCase();
+      const host = new URL(url).hostname.toLowerCase().replace(/\.+$/, '');
       if (host === 'polar.sh' || host.endsWith('.polar.sh')) {
         return 'polar';
       }
@@ -123,7 +151,7 @@ export function detectCommerceProvider(
         return 'gumroad';
       }
     } catch {
-      // Unreachable after sanitizeHttpsUrl, kept defensive.
+      // Unreachable after sanitizeCheckoutUrl, kept defensive.
     }
   }
 
@@ -137,14 +165,18 @@ export function createCommerceConfig(overrides?: CommerceConfigOverrides): Comme
   const mode = normalizeDeployMode(overrides?.mode);
   const rawUrls = overrides?.checkoutUrls;
   const checkoutUrls: CheckoutUrls = {
-    redactrailPro: sanitizeHttpsUrl(rawUrls?.redactrailPro ?? DEFAULT_CHECKOUT_URLS.redactrailPro),
-    redactrailTeam: sanitizeHttpsUrl(
+    redactrailPro: sanitizeCheckoutUrl(
+      rawUrls?.redactrailPro ?? DEFAULT_CHECKOUT_URLS.redactrailPro,
+    ),
+    redactrailTeam: sanitizeCheckoutUrl(
       rawUrls?.redactrailTeam ?? DEFAULT_CHECKOUT_URLS.redactrailTeam,
     ),
-    pipeguardPro: sanitizeHttpsUrl(rawUrls?.pipeguardPro ?? DEFAULT_CHECKOUT_URLS.pipeguardPro),
-    pipeguardTeam: sanitizeHttpsUrl(rawUrls?.pipeguardTeam ?? DEFAULT_CHECKOUT_URLS.pipeguardTeam),
-    suitePro: sanitizeHttpsUrl(rawUrls?.suitePro ?? DEFAULT_CHECKOUT_URLS.suitePro),
-    suiteTeam: sanitizeHttpsUrl(rawUrls?.suiteTeam ?? DEFAULT_CHECKOUT_URLS.suiteTeam),
+    pipeguardPro: sanitizeCheckoutUrl(rawUrls?.pipeguardPro ?? DEFAULT_CHECKOUT_URLS.pipeguardPro),
+    pipeguardTeam: sanitizeCheckoutUrl(
+      rawUrls?.pipeguardTeam ?? DEFAULT_CHECKOUT_URLS.pipeguardTeam,
+    ),
+    suitePro: sanitizeCheckoutUrl(rawUrls?.suitePro ?? DEFAULT_CHECKOUT_URLS.suitePro),
+    suiteTeam: sanitizeCheckoutUrl(rawUrls?.suiteTeam ?? DEFAULT_CHECKOUT_URLS.suiteTeam),
   };
 
   const sponsorsUrl = sanitizeHttpsUrl(overrides?.sponsorsUrl) || DEFAULT_SPONSORS_URL;
@@ -222,16 +254,21 @@ export function resolveCommerceConfig(env?: CommerceEnvInput): CommerceConfig {
 
 /**
  * ToS-enforcing check: ALWAYS returns false in 'oss-demo' mode (GitHub Pages),
- * even if checkout URLs are configured.
+ * when provider is 'unconfigured' (or unrecognized), or when checkout URLs are
+ * invalid/blocked (e.g. deprecated Lemon Squeezy).
  */
 export function hasLiveCheckout(config: CommerceConfig, sku?: CommerceSku): boolean {
-  if (config.mode !== 'commercial') {
+  if (
+    config.mode !== 'commercial' ||
+    config.provider === 'unconfigured' ||
+    !ALLOWED_ACTIVE_PROVIDERS.has(config.provider)
+  ) {
     return false;
   }
   if (sku !== undefined) {
-    return sanitizeHttpsUrl(config.checkoutUrls[sku]).length > 0;
+    return sanitizeCheckoutUrl(config.checkoutUrls[sku]).length > 0;
   }
-  return Object.values(config.checkoutUrls).some((url) => sanitizeHttpsUrl(url).length > 0);
+  return Object.values(config.checkoutUrls).some((url) => sanitizeCheckoutUrl(url).length > 0);
 }
 
 /**
@@ -241,6 +278,6 @@ export function getCheckoutUrl(config: CommerceConfig, sku: CommerceSku): string
   if (!hasLiveCheckout(config, sku)) {
     return null;
   }
-  const url = sanitizeHttpsUrl(config.checkoutUrls[sku]);
+  const url = sanitizeCheckoutUrl(config.checkoutUrls[sku]);
   return url.length > 0 ? url : null;
 }

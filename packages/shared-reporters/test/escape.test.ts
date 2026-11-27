@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { escapeHtml, escapeXml, formatUsd, scrubRawSecrets } from '../src/index.js';
+import { normalizeRepoPath, toSarifArtifactUri } from '../src/escape.js';
 
 describe('@suite/reporters escape, scrub & currency helpers', () => {
   describe('escapeHtml', () => {
@@ -123,6 +124,57 @@ describe('@suite/reporters escape, scrub & currency helpers', () => {
       expect(scrubRawSecrets(scrubbed)).toBe(scrubbed);
     });
 
+    it('scrubs JSON/HAR-quoted secrets, @-containing URI passwords, case-insensitive Bearer schemes, and single-asterisk passwords', () => {
+      // 1. JSON/HAR-quoted secret keys (preserve JSON quoting + strict JSON.parse validity)
+      const jsonInput = '{"password": "SuperJsonSecret123", "api_key": "JsonApiKey987654"}';
+      const scrubbedJson = scrubRawSecrets(jsonInput);
+      expect(scrubbedJson).toBe('{"password": "[REDACTED]", "api_key": "[REDACTED]"}');
+      expect(JSON.parse(scrubbedJson)).toEqual({
+        password: '[REDACTED]',
+        api_key: '[REDACTED]',
+      });
+      expect(scrubRawSecrets(scrubbedJson)).toBe(scrubbedJson);
+
+      // 2. Credentialed URI passwords containing '@' (and minified JSON boundary safety)
+      const pgAt = 'postgres://admin:P@ssword99@db.local:5432/prod';
+      const scrubbedPg = scrubRawSecrets(pgAt);
+      expect(scrubbedPg).toBe('postgres://admin:[REDACTED]@db.local:5432/prod');
+      expect(scrubbedPg).not.toContain('P@ssword99');
+      expect(scrubbedPg).not.toContain('ssword99');
+      expect(scrubRawSecrets(scrubbedPg)).toBe(scrubbedPg);
+
+      const httpsAt = 'https://user:sec@ret12345@api.internal/v1';
+      const scrubbedHttps = scrubRawSecrets(httpsAt);
+      expect(scrubbedHttps).toBe('https://user:[REDACTED]@api.internal/v1');
+      expect(scrubbedHttps).not.toContain('ret12345');
+
+      const minifiedJsonUri =
+        '{"url":"postgres://admin:P@ssword99@db.local:5432","email":"alice@example.com"}';
+      const scrubbedMinJson = scrubRawSecrets(minifiedJsonUri);
+      expect(scrubbedMinJson).toBe(
+        '{"url":"postgres://admin:[REDACTED]@db.local:5432","email":"alice@example.com"}',
+      );
+      expect(JSON.parse(scrubbedMinJson)).toEqual({
+        url: 'postgres://admin:[REDACTED]@db.local:5432',
+        email: 'alice@example.com',
+      });
+
+      // 3. Case-insensitive RFC 9110 HTTP Bearer scheme
+      expect(scrubRawSecrets('Authorization: bearer OpaqueLowerToken987654321')).toBe(
+        'Authorization: bearer [REDACTED]',
+      );
+      expect(scrubRawSecrets('Authorization: BEARER OpaqueUpperToken987654321')).toBe(
+        'Authorization: BEARER [REDACTED]',
+      );
+
+      // 4. Single-asterisk password scrubbed while multi-asterisk masks remain preserved
+      const singleStar = scrubRawSecrets('password=MyP@ss*Word9876');
+      expect(singleStar).toBe('password=[REDACTED]');
+      expect(singleStar).not.toContain('MyP@ss*Word9876');
+      expect(scrubRawSecrets('password=sk_****1234')).toBe('password=sk_****1234');
+      expect(scrubRawSecrets('AKIA****MPLE')).toBe('AKIA****MPLE');
+    });
+
     it('preserves SHA-256 digests, 40-hex Git SHAs, already-masked excerpts, and reversible tokens', () => {
       const sha256 = 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855';
       const gitSha = 'c22d7ad4427c6dfe0114a218682e095e30da4ff3';
@@ -141,21 +193,45 @@ describe('@suite/reporters escape, scrub & currency helpers', () => {
       expect(scrubRawSecrets(benign)).toBe(benign);
     });
 
-    it('is ReDoS-safe and executes well under 50ms on 100 KB adversarial input', () => {
-      const adversarial =
+    it('is ReDoS-safe and executes well under 50ms on 100 KB adversarial inputs', () => {
+      const payloads = [
         '-----BEGIN PRIVATE KEY-----' +
-        'A'.repeat(50_000) +
-        'password=' +
-        'x'.repeat(25_000) +
-        'Bearer ' +
-        'y'.repeat(25_000);
+          'A'.repeat(50_000) +
+          'password=' +
+          'x'.repeat(25_000) +
+          'Bearer ' +
+          'y'.repeat(25_000),
+        'https://u:' + '@'.repeat(100_000),
+        'https://u:' + 'a'.repeat(100_000),
+        'https://u:'.repeat(10_000),
+        '{"password": "' + 'z'.repeat(100_000),
+        'bearer ' + 'b'.repeat(100_000),
+      ];
 
-      const start = performance.now();
-      const out = scrubRawSecrets(adversarial);
-      const elapsedMs = performance.now() - start;
+      for (const adversarial of payloads) {
+        const start = performance.now();
+        const out = scrubRawSecrets(adversarial);
+        const elapsedMs = performance.now() - start;
 
-      expect(out.length).toBeGreaterThan(0);
-      expect(elapsedMs).toBeLessThan(50);
+        expect(out.length).toBeGreaterThan(0);
+        expect(elapsedMs).toBeLessThan(50);
+      }
+    });
+  });
+
+  describe('normalizeRepoPath & toSarifArtifactUri', () => {
+    it('strips lone UTF-16 surrogates cleanly, preserves valid astral emoji, and strips leading slashes before Windows drive letters', () => {
+      expect(normalizeRepoPath('dir/bad\uD800file.env')).toBe('dir/badfile.env');
+      expect(normalizeRepoPath('dir/bad\uDC00\uD800file.env')).toBe('dir/badfile.env');
+      expect(toSarifArtifactUri('dir/bad\uD800file.env')).toBe('dir/badfile.env');
+
+      expect(normalizeRepoPath('dir/🔒.env')).toBe('dir/🔒.env');
+      expect(toSarifArtifactUri('dir/🔒.env')).toBe('dir/%F0%9F%94%92.env');
+
+      expect(normalizeRepoPath('C:\\dir\\sub\\file.yml')).toBe('dir/sub/file.yml');
+      expect(normalizeRepoPath('///C:/dir/sub/file.yml')).toBe('dir/sub/file.yml');
+      expect(toSarifArtifactUri('///C:/dir/sub/file.yml')).toBe('dir/sub/file.yml');
+      expect(normalizeRepoPath('\uD800')).toBe('input');
     });
   });
 

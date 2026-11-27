@@ -254,6 +254,59 @@ describe('@suite/license verifyLicenseKey', () => {
     expect(perpetual.valid).toBe(true);
   });
 
+  it('rejects negative or non-finite options.nowUnix by falling back to system clock so expired keys never pass', async () => {
+    const pair = await generateKeyPair('ES256');
+    const publicKeys = { 'prod-neg-now': pair.publicJwk };
+
+    const expiredKey = await signLicensePayload(
+      {
+        v: 1,
+        iss: 'survival-venture-01',
+        kid: 'prod-neg-now',
+        prod: 'suite',
+        tier: 'pro',
+        seats: 1,
+        sub: 'expired@acme.example',
+        iat: 1000,
+        exp: 2000,
+      },
+      pair.privateJwk,
+      'ES256',
+    );
+
+    for (const invalidNow of [-100, -1, Number.NaN, Number.POSITIVE_INFINITY, Number.NEGATIVE_INFINITY]) {
+      const res = await verifyLicenseKey(expiredKey, 'suite', {
+        nowUnix: invalidNow,
+        publicKeys,
+      });
+      expect(res.valid).toBe(false);
+      expect(res.error).toBe('EXPIRED');
+    }
+
+    const epochZeroKey = await signLicensePayload(
+      {
+        v: 1,
+        iss: 'survival-venture-01',
+        kid: 'prod-neg-now',
+        prod: 'suite',
+        tier: 'pro',
+        seats: 1,
+        sub: 'epoch0@acme.example',
+        iat: 0,
+        exp: 0,
+      },
+      pair.privateJwk,
+      'ES256',
+    );
+
+    const negOneOnZero = await verifyLicenseKey(epochZeroKey, 'suite', {
+      nowUnix: -1,
+      publicKeys,
+    });
+    expect(negOneOnZero.valid).toBe(false);
+    expect(negOneOnZero.error).toBe('EXPIRED');
+  });
+
   it('enforces the full 3x3 signed product scope matrix', async () => {
     const pair = await generateKeyPair('ES256');
     const publicKeys = { 'prod-scope': pair.publicJwk };

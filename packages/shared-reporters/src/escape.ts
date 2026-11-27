@@ -48,12 +48,13 @@ export function escapeXml(str: string): string {
   return cleaned.replace(/[&<>"']/g, (ch) => XML_ESCAPE_MAP[ch] ?? ch);
 }
 
+const MASKED_ASTERISK_RUN_RE = /\*{2,}/;
 const MASKED_TOKEN_RE = /^\[[A-Z0-9_:-]+\]$/;
 const BENIGN_PLACEHOLDER_RE =
   /^(?:example|sample|dummy|placeholder|changeme|change_me|your[_-]?key(?:[_-]?here)?|your[_-]?secret(?:[_-]?here)?|your[_-]?token(?:[_-]?here)?|your[_-]?password(?:[_-]?here)?|<redacted>|redacted|none|null|undefined|test[_-]?value)$/i;
 
 function isAlreadyMaskedOrBenign(val: string): boolean {
-  if (val.includes('*')) return true;
+  if (MASKED_ASTERISK_RUN_RE.test(val)) return true;
   if (val.startsWith('[REDACTED')) return true;
   if (MASKED_TOKEN_RE.test(val)) return true;
   if (val.startsWith('sha256:')) return true;
@@ -78,10 +79,10 @@ const PYPI_TOKEN_RE = /\bpypi-[A-Za-z0-9_-]{30,}\b/g;
 const HF_TOKEN_RE = /\bhf_[A-Za-z0-9]{25,}\b/g;
 const JWT_RE = /\beyJ[A-Za-z0-9_-]{6,}\.eyJ[A-Za-z0-9_-]{6,}\.[A-Za-z0-9_-]{10,}\b/g;
 const CREDENTIALED_URI_RE =
-  /(\b(?:postgres(?:ql)?|mysql|mariadb|mongodb(?:\+srv)?|rediss?|amqps?|https?):\/\/[^\s:@/]{1,128}:)([^@\s]{1,512})(@)/gi;
-const BEARER_TOKEN_RE = /(\bBearer\s+)([A-Za-z0-9._~+/=-]{16,})/g;
+  /(\b(?:postgres(?:ql)?|mysql|mariadb|mongodb(?:\+srv)?|rediss?|amqps?|https?):\/\/[^\s:@/]{1,128}:)([^\s/"'`,;<>)\]}]{1,512})(@)/gi;
+const BEARER_TOKEN_RE = /(\bBearer\s+)([A-Za-z0-9._~+/=-]{16,})/gi;
 const SECRET_ASSIGNMENT_RE =
-  /(\b(?:aws_secret_access_key|secret_key|private_key|api_key|apikey|access_token|auth_token|client_secret|db_password|password)\s*[:=]\s*["']?)([^\s"'`;,]{8,})(["']?)/gi;
+  /(\b(?:aws_secret_access_key|secret_key|private_key|api_key|apikey|access_token|auth_token|client_secret|db_password|password)["']?\s*[:=]\s*["']?)([^\s"'`;,]{8,})(["']?)/gi;
 
 /**
  * Defense-in-depth, ReDoS-safe, idempotent secret scrubber applied to report text & snippets.
@@ -144,12 +145,15 @@ export function formatMaskedExcerpt(
 
 /**
  * Normalizes a file path to a safe repo-relative POSIX path without drive letters,
- * control characters, leading slashes, or "." / ".." traversal segments.
+ * control characters, unpaired UTF-16 surrogates, leading slashes, or "." / ".." traversal segments.
  */
 export function normalizeRepoPath(file: string, fallback = 'input'): string {
   const cleaned = coerceString(file)
     .replace(PATH_CONTROL_RE, '')
+    .replace(SURROGATE_PAIR_OR_LONE_RE, (match) => (match.length === 2 ? match : ''))
     .replace(/\\/g, '/')
+    .trim()
+    .replace(/^\/+/, '')
     .replace(/^[A-Za-z]:/, '');
   const segments = cleaned
     .split('/')

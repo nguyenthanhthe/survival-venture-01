@@ -1,15 +1,19 @@
 import { describe, expect, it } from 'vitest';
 import {
   createCommerceConfig,
+  DEFAULT_CHECKOUT_URLS,
   DEFAULT_COMMERCE_CONFIG,
   DEFAULT_PRO_REQUEST_ISSUE_URL,
   DEFAULT_SPONSORS_URL,
   detectCommerceProvider,
   getCheckoutUrl,
   hasLiveCheckout,
+  isBlockedCheckoutHost,
   normalizeDeployMode,
   resolveCommerceConfig,
+  sanitizeCheckoutUrl,
   sanitizeHttpsUrl,
+  type CommerceConfig,
 } from '../src/index.js';
 
 describe('@suite/config commerce', () => {
@@ -68,6 +72,7 @@ describe('@suite/config commerce', () => {
       checkoutUrls: { suiteTeam: 'https://pay.zeroegress.dev/suite-team' },
     });
     expect(customDomainExplicit.provider).toBe('creem');
+    expect(hasLiveCheckout(customDomainExplicit, 'suiteTeam')).toBe(true);
 
     const deprecatedProvider = createCommerceConfig({
       mode: 'commercial',
@@ -75,9 +80,100 @@ describe('@suite/config commerce', () => {
       checkoutUrls: { suitePro: 'https://zeroegress.lemonsqueezy.com/buy/abc' },
     });
     expect(deprecatedProvider.provider).toBe('unconfigured');
+    expect(deprecatedProvider.checkoutUrls.suitePro).toBe('');
+    expect(hasLiveCheckout(deprecatedProvider)).toBe(false);
+    expect(getCheckoutUrl(deprecatedProvider, 'suitePro')).toBeNull();
     expect(
       detectCommerceProvider(deprecatedProvider.checkoutUrls, 'lemonsqueezy'),
     ).toBe('unconfigured');
+  });
+
+  it('blocks Lemon Squeezy hosts, unconfigured providers, and embedded URL credentials unconditionally', () => {
+    // Embedded credentials rejected by sanitizeHttpsUrl & sanitizeCheckoutUrl
+    expect(sanitizeHttpsUrl('https://user:pass@buy.polar.sh/checkout')).toBe('');
+    expect(sanitizeHttpsUrl('https://user:@buy.polar.sh/checkout')).toBe('');
+    expect(sanitizeHttpsUrl('https://:pass@buy.polar.sh/checkout')).toBe('');
+    expect(sanitizeCheckoutUrl('https://user:pass@buy.polar.sh/checkout')).toBe('');
+
+    // Lemon Squeezy host blocklist (root, subdomain, uppercase, FQDN trailing dot)
+    expect(isBlockedCheckoutHost('lemonsqueezy.com')).toBe(true);
+    expect(isBlockedCheckoutHost('zeroegress.lemonsqueezy.com')).toBe(true);
+    expect(isBlockedCheckoutHost('STORE.LEMONSQUEEZY.COM.')).toBe(true);
+    expect(isBlockedCheckoutHost('buy.polar.sh')).toBe(false);
+    expect(isBlockedCheckoutHost('notlemonsqueezy.com')).toBe(false);
+    expect(sanitizeCheckoutUrl('https://zeroegress.lemonsqueezy.com/buy/abc')).toBe('');
+    expect(sanitizeCheckoutUrl('https://lemonsqueezy.com./checkout/buy/abc')).toBe('');
+
+    // Case 1: explicit provider 'lemonsqueezy' + lemonsqueezy URL
+    const cfg1 = createCommerceConfig({
+      mode: 'commercial',
+      provider: 'lemonsqueezy',
+      checkoutUrls: { suitePro: 'https://zeroegress.lemonsqueezy.com/buy/abc' },
+    });
+    expect(cfg1.provider).toBe('unconfigured');
+    expect(cfg1.checkoutUrls.suitePro).toBe('');
+    expect(hasLiveCheckout(cfg1)).toBe(false);
+    expect(getCheckoutUrl(cfg1, 'suitePro')).toBeNull();
+
+    // Case 2: omitted provider + lemonsqueezy URL
+    const cfg2 = createCommerceConfig({
+      mode: 'commercial',
+      checkoutUrls: { suitePro: 'https://store.lemonsqueezy.com/checkout/buy/abc' },
+    });
+    expect(cfg2.provider).toBe('unconfigured');
+    expect(cfg2.checkoutUrls.suitePro).toBe('');
+    expect(hasLiveCheckout(cfg2)).toBe(false);
+    expect(getCheckoutUrl(cfg2, 'suitePro')).toBeNull();
+
+    // Case 3: explicit provider 'polar' + lemonsqueezy URL
+    const cfg3 = createCommerceConfig({
+      mode: 'commercial',
+      provider: 'polar',
+      checkoutUrls: { suitePro: 'https://zeroegress.lemonsqueezy.com/buy/abc' },
+    });
+    expect(cfg3.provider).toBe('unconfigured');
+    expect(cfg3.checkoutUrls.suitePro).toBe('');
+    expect(hasLiveCheckout(cfg3)).toBe(false);
+    expect(getCheckoutUrl(cfg3, 'suitePro')).toBeNull();
+
+    // Case 4: omitted provider + arbitrary unrecognized host
+    const cfg4 = createCommerceConfig({
+      mode: 'commercial',
+      checkoutUrls: { suitePro: 'https://evil-phish.example.com/pay' },
+    });
+    expect(cfg4.provider).toBe('unconfigured');
+    expect(hasLiveCheckout(cfg4)).toBe(false);
+    expect(hasLiveCheckout(cfg4, 'suitePro')).toBe(false);
+    expect(getCheckoutUrl(cfg4, 'suitePro')).toBeNull();
+
+    // Defense-in-depth against manually constructed CommerceConfig bypassing createCommerceConfig
+    const manualLemon: CommerceConfig = {
+      mode: 'commercial',
+      provider: 'polar',
+      sponsorsUrl: DEFAULT_SPONSORS_URL,
+      proRequestIssueUrl: DEFAULT_PRO_REQUEST_ISSUE_URL,
+      checkoutUrls: {
+        ...DEFAULT_CHECKOUT_URLS,
+        suitePro: 'https://zeroegress.lemonsqueezy.com/buy/abc',
+      },
+    };
+    expect(hasLiveCheckout(manualLemon)).toBe(false);
+    expect(hasLiveCheckout(manualLemon, 'suitePro')).toBe(false);
+    expect(getCheckoutUrl(manualLemon, 'suitePro')).toBeNull();
+
+    const manualUnconfigured: CommerceConfig = {
+      mode: 'commercial',
+      provider: 'unconfigured',
+      sponsorsUrl: DEFAULT_SPONSORS_URL,
+      proRequestIssueUrl: DEFAULT_PRO_REQUEST_ISSUE_URL,
+      checkoutUrls: {
+        ...DEFAULT_CHECKOUT_URLS,
+        suitePro: 'https://buy.polar.sh/suite-pro',
+      },
+    };
+    expect(hasLiveCheckout(manualUnconfigured)).toBe(false);
+    expect(hasLiveCheckout(manualUnconfigured, 'suitePro')).toBe(false);
+    expect(getCheckoutUrl(manualUnconfigured, 'suitePro')).toBeNull();
   });
 
   it('sanitizes and rejects non-HTTPS or XSS-bearing URLs', () => {

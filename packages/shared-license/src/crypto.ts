@@ -22,6 +22,10 @@ function isNonEmptyString(val: unknown): val is string {
   return typeof val === 'string' && val.length > 0;
 }
 
+function isSupportedAlgorithm(alg: unknown): alg is LicenseAlgorithm {
+  return alg === 'ES256' || alg === 'EdDSA';
+}
+
 /**
  * Normalizes and validates a public JWK for the target algorithm, stripping private coordinates
  * and runtime-specific fields (key_ops, ext, alg) to prevent cross-browser importKey errors.
@@ -46,14 +50,18 @@ export function sanitizePublicJwk(jwk: JsonWebKey, algorithm: LicenseAlgorithm):
     };
   }
 
-  if (jwk.kty !== 'OKP' || jwk.crv !== 'Ed25519' || !isNonEmptyString(jwk.x)) {
-    return null;
+  if (algorithm === 'EdDSA') {
+    if (jwk.kty !== 'OKP' || jwk.crv !== 'Ed25519' || !isNonEmptyString(jwk.x)) {
+      return null;
+    }
+    return {
+      kty: 'OKP',
+      crv: 'Ed25519',
+      x: jwk.x,
+    };
   }
-  return {
-    kty: 'OKP',
-    crv: 'Ed25519',
-    x: jwk.x,
-  };
+
+  return null;
 }
 
 /**
@@ -84,20 +92,24 @@ export function sanitizePrivateJwk(
     };
   }
 
-  if (
-    jwk.kty !== 'OKP' ||
-    jwk.crv !== 'Ed25519' ||
-    !isNonEmptyString(jwk.x) ||
-    !isNonEmptyString(jwk.d)
-  ) {
-    return null;
+  if (algorithm === 'EdDSA') {
+    if (
+      jwk.kty !== 'OKP' ||
+      jwk.crv !== 'Ed25519' ||
+      !isNonEmptyString(jwk.x) ||
+      !isNonEmptyString(jwk.d)
+    ) {
+      return null;
+    }
+    return {
+      kty: 'OKP',
+      crv: 'Ed25519',
+      x: jwk.x,
+      d: jwk.d,
+    };
   }
-  return {
-    kty: 'OKP',
-    crv: 'Ed25519',
-    x: jwk.x,
-    d: jwk.d,
-  };
+
+  return null;
 }
 
 function getSubtleCrypto(): SubtleCrypto | null {
@@ -125,6 +137,12 @@ function isCryptoKeyPair(value: CryptoKey | CryptoKeyPair): value is CryptoKeyPa
 export async function generateKeyPair(
   algorithm: LicenseAlgorithm = 'ES256',
 ): Promise<LicenseKeyPair> {
+  if (!isSupportedAlgorithm(algorithm)) {
+    throw new Error(
+      `Unsupported license algorithm: ${String(algorithm)}. Expected 'ES256' or 'EdDSA'.`,
+    );
+  }
+
   const subtle = getSubtleCrypto();
   if (!subtle) {
     throw new Error('WebCrypto SubtleCrypto is unavailable in this runtime');
@@ -160,6 +178,12 @@ export async function signLicensePayload(
   privateJwk: JsonWebKey,
   algorithm: LicenseAlgorithm = 'ES256',
 ): Promise<string> {
+  if (!isSupportedAlgorithm(algorithm)) {
+    throw new Error(
+      `Unsupported license algorithm: ${String(algorithm)}. Expected 'ES256' or 'EdDSA'.`,
+    );
+  }
+
   if (!validateLicensePayload(payload)) {
     throw new Error('Invalid LicensePayload: failed schema validation');
   }
@@ -211,6 +235,10 @@ export async function verifyRawSignature(
   signingInput: Uint8Array<ArrayBuffer>,
   signature: Uint8Array<ArrayBuffer>,
 ): Promise<RawSignatureVerifyResult> {
+  if (!isSupportedAlgorithm(algorithm)) {
+    return { ok: false, error: 'INVALID_SIGNATURE' };
+  }
+
   const subtle = getSubtleCrypto();
   if (!subtle) {
     return { ok: false, error: 'UNSUPPORTED_CRYPTO' };

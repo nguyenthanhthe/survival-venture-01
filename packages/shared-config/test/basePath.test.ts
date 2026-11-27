@@ -70,6 +70,38 @@ describe('@suite/config basePath helpers', () => {
       );
     });
 
+    it('normalizes repeated slashes without misclassifying them as protocol-relative URLs', () => {
+      expect(withBase('//', DEFAULT_BASE_PATH)).toBe('/survival-venture-01/');
+      expect(withBase('///', DEFAULT_BASE_PATH)).toBe('/survival-venture-01/');
+      expect(withBase('////', DEFAULT_BASE_PATH)).toBe('/survival-venture-01/');
+      expect(withBase('///docs/', DEFAULT_BASE_PATH)).toBe('/survival-venture-01/docs/');
+      expect(withBase('///docs/?q=1#top', DEFAULT_BASE_PATH)).toBe(
+        '/survival-venture-01/docs/?q=1#top',
+      );
+      expect(withBase('//?a=1', DEFAULT_BASE_PATH)).toBe('/survival-venture-01/?a=1');
+      expect(withBase('//#hash', DEFAULT_BASE_PATH)).toBe('/survival-venture-01/#hash');
+      expect(withBase('///', '/')).toBe('/');
+      expect(withBase('///docs/', '/')).toBe('/docs/');
+    });
+
+    it('collapses dot segments safely so internal paths cannot escape basePath', () => {
+      expect(withBase('/survival-venture-01/../evil', DEFAULT_BASE_PATH)).toBe(
+        '/survival-venture-01/evil',
+      );
+      expect(withBase('/survival-venture-01/../../etc/passwd', DEFAULT_BASE_PATH)).toBe(
+        '/survival-venture-01/etc/passwd',
+      );
+      expect(withBase('/survival-venture-01/docs/../pricing/', DEFAULT_BASE_PATH)).toBe(
+        '/survival-venture-01/pricing/',
+      );
+      expect(withBase('/survival-venture-01/./docs/', DEFAULT_BASE_PATH)).toBe(
+        '/survival-venture-01/docs/',
+      );
+      expect(withBase('/survival-venture-01/..', DEFAULT_BASE_PATH)).toBe('/survival-venture-01/');
+      expect(normalizeBasePath('/a/b/../c/')).toBe('/a/c/');
+      expect(normalizeBasePath('/../')).toBe('/');
+    });
+
     it('leaves external and special schemes untouched', () => {
       expect(withBase('https://github.com/a', DEFAULT_BASE_PATH)).toBe('https://github.com/a');
       expect(withBase('http://example.com', DEFAULT_BASE_PATH)).toBe('http://example.com');
@@ -83,12 +115,19 @@ describe('@suite/config basePath helpers', () => {
   });
 
   describe('stripBase', () => {
-    it('strips deployment base path and preserves false-prefix lookalikes', () => {
+    it('strips deployment base path, collapses dot segments, and preserves false-prefix lookalikes', () => {
       expect(stripBase('/survival-venture-01', DEFAULT_BASE_PATH)).toBe('/');
       expect(stripBase('/survival-venture-01/', DEFAULT_BASE_PATH)).toBe('/');
       expect(stripBase('/survival-venture-01/redactrail/', DEFAULT_BASE_PATH)).toBe('/redactrail/');
       expect(stripBase('/survival-venture-01-extra/', DEFAULT_BASE_PATH)).toBe(
         '/survival-venture-01-extra/',
+      );
+      expect(stripBase('/survival-venture-01/../evil', DEFAULT_BASE_PATH)).toBe('/evil');
+      expect(stripBase('/survival-venture-01/docs/../pricing/', DEFAULT_BASE_PATH)).toBe(
+        '/pricing/',
+      );
+      expect(stripBase('/survival-venture-01/../../etc/passwd', DEFAULT_BASE_PATH)).toBe(
+        '/etc/passwd',
       );
       expect(stripBase('/docs/', '/')).toBe('/docs/');
     });
@@ -108,6 +147,46 @@ describe('@suite/config basePath helpers', () => {
       expect(buildCanonicalUrl('/', 'https://zeroegress.pages.dev', '/')).toBe(
         'https://zeroegress.pages.dev/',
       );
+    });
+
+    it('handles repeated slashes, dot segments, and bare fragments cleanly while rejecting external/protocol-relative routes', () => {
+      expect(
+        buildCanonicalUrl('///', 'https://nguyenthanhthe.github.io', DEFAULT_BASE_PATH),
+      ).toBe('https://nguyenthanhthe.github.io/survival-venture-01/');
+      expect(
+        buildCanonicalUrl('///docs/', 'https://nguyenthanhthe.github.io', DEFAULT_BASE_PATH),
+      ).toBe('https://nguyenthanhthe.github.io/survival-venture-01/docs/');
+      expect(
+        buildCanonicalUrl('#hash-only', 'https://nguyenthanhthe.github.io', DEFAULT_BASE_PATH),
+      ).toBe('https://nguyenthanhthe.github.io/survival-venture-01/#hash-only');
+      expect(buildCanonicalUrl('#hash-only', 'https://zeroegress.pages.dev/', '/')).toBe(
+        'https://zeroegress.pages.dev/#hash-only',
+      );
+      expect(
+        buildCanonicalUrl(
+          '/survival-venture-01/../evil',
+          'https://nguyenthanhthe.github.io',
+          DEFAULT_BASE_PATH,
+        ),
+      ).toBe('https://nguyenthanhthe.github.io/survival-venture-01/evil');
+
+      expect(() =>
+        buildCanonicalUrl('https://evil.com', 'https://nguyenthanhthe.github.io', DEFAULT_BASE_PATH),
+      ).toThrow(TypeError);
+      expect(() =>
+        buildCanonicalUrl(
+          '//cdn.example.com',
+          'https://nguyenthanhthe.github.io',
+          DEFAULT_BASE_PATH,
+        ),
+      ).toThrow(TypeError);
+      expect(() =>
+        buildCanonicalUrl(
+          'javascript:alert(1)',
+          'https://nguyenthanhthe.github.io',
+          DEFAULT_BASE_PATH,
+        ),
+      ).toThrow(TypeError);
     });
   });
 });

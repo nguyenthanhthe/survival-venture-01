@@ -94,7 +94,9 @@ export async function verifyLicenseKey(
 
   const isDemoKey = isDevTestKeyId(payload.kid);
   const nowUnix =
-    typeof options?.nowUnix === 'number' && Number.isFinite(options.nowUnix)
+    typeof options?.nowUnix === 'number' &&
+    Number.isFinite(options.nowUnix) &&
+    options.nowUnix >= 0
       ? options.nowUnix
       : Math.floor(Date.now() / 1000);
 

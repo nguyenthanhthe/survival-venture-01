@@ -37,11 +37,17 @@ function statusClass(status: FrameworkStatus): string {
   }
 }
 
+function isValidSeverity(value: unknown): value is Severity {
+  return typeof value === 'string' && Object.prototype.hasOwnProperty.call(SEVERITY_RANK, value);
+}
+
 function sortFindingsNonMutating(findings: readonly AuditFinding[]): AuditFinding[] {
   return [...findings].sort((a, b) => {
-    const sevDiff = (SEVERITY_RANK[a.severity] ?? 99) - (SEVERITY_RANK[b.severity] ?? 99);
+    const rankA = isValidSeverity(a.severity) ? SEVERITY_RANK[a.severity] : 99;
+    const rankB = isValidSeverity(b.severity) ? SEVERITY_RANK[b.severity] : 99;
+    const sevDiff = rankA - rankB;
     if (sevDiff !== 0) return sevDiff;
-    const fileDiff = a.file.localeCompare(b.file);
+    const fileDiff = String(a.file ?? '').localeCompare(String(b.file ?? ''));
     if (fileDiff !== 0) return fileDiff;
     const lineDiff = clampPositiveInt(a.line, 1) - clampPositiveInt(b.line, 1);
     if (lineDiff !== 0) return lineDiff;
@@ -240,7 +246,9 @@ export function renderComplianceHtml(input: ComplianceReceiptInput): string {
     : 'PipeGuard — CI/CD & Container Security & FinOps Audit Report';
   const toolLabel = isRedacTrail ? 'RedacTrail' : 'PipeGuard';
 
-  const sortedFindings = sortFindingsNonMutating(input.findings);
+  const inputFiles = Array.isArray(input.files) ? input.files : [];
+  const inputFindings = Array.isArray(input.findings) ? input.findings : [];
+  const sortedFindings = sortFindingsNonMutating(inputFindings);
   const sevCounts: Record<Severity, number> = {
     critical: 0,
     high: 0,
@@ -249,7 +257,7 @@ export function renderComplianceHtml(input: ComplianceReceiptInput): string {
     info: 0,
   };
   for (const f of sortedFindings) {
-    if (f.severity in sevCounts) {
+    if (Object.prototype.hasOwnProperty.call(sevCounts, f.severity)) {
       sevCounts[f.severity] += 1;
     }
   }
@@ -309,7 +317,7 @@ export function renderComplianceHtml(input: ComplianceReceiptInput): string {
     </div>`;
 
   const filesSectionHtml =
-    input.files.length === 0
+    inputFiles.length === 0
       ? '<p class="meta-line">No file cryptographic digest records supplied for this run.</p>'
       : `
       <table>
@@ -323,7 +331,7 @@ export function renderComplianceHtml(input: ComplianceReceiptInput): string {
           </tr>
         </thead>
         <tbody>
-          ${input.files
+          ${inputFiles
             .map((fileRec) => {
               const safeCount =
                 Number.isFinite(fileRec.findingCount) && fileRec.findingCount >= 0
@@ -362,7 +370,7 @@ export function renderComplianceHtml(input: ComplianceReceiptInput): string {
           .map((row) => {
             const controlsText =
               row.matchedControls.length > 0
-                ? row.matchedControls.map((c) => `<code>${escapeHtml(c)}</code>`).join(' ')
+                ? row.matchedControls.map((c) => `<code>${escapeHtml(scrubRawSecrets(c))}</code>`).join(' ')
                 : `<span class="meta-line">${escapeHtml(row.baselineScope)}</span>`;
             return `
         <tr>
@@ -394,7 +402,13 @@ export function renderComplianceHtml(input: ComplianceReceiptInput): string {
         <tbody>
           ${sortedFindings
             .map((finding) => {
-              const sevClass = `sev-${finding.severity}`;
+              const safeSevClass = Object.prototype.hasOwnProperty.call(sevCounts, finding.severity)
+                ? finding.severity
+                : 'info';
+              const sevClass = `sev-${safeSevClass}`;
+              const safeSevLabel = escapeHtml(String(finding.severity ?? 'info'));
+              const safeId = escapeHtml(scrubRawSecrets(finding.id));
+              const safeCategory = escapeHtml(scrubRawSecrets(finding.category));
               const safeTitle = escapeHtml(scrubRawSecrets(finding.title));
               const safeMessage = escapeHtml(scrubRawSecrets(finding.message));
               const safeRemediation = escapeHtml(scrubRawSecrets(finding.remediation));
@@ -408,17 +422,18 @@ export function renderComplianceHtml(input: ComplianceReceiptInput): string {
               const fixableHtml = finding.fixable
                 ? '<div><span class="pill-fix">Auto-fixable</span></div>'
                 : '';
+              const standards = Array.isArray(finding.standards) ? finding.standards : [];
               const standardsHtml =
-                finding.standards.length > 0
-                  ? finding.standards
-                      .map((std) => `<code>${escapeHtml(std)}</code>`)
+                standards.length > 0
+                  ? standards
+                      .map((std) => `<code>${escapeHtml(scrubRawSecrets(String(std ?? '')))}</code>`)
                       .join(' ')
                   : '<span class="meta-line">—</span>';
 
               return `
           <tr>
-            <td><span class="badge ${sevClass}">${escapeHtml(finding.severity)}</span></td>
-            <td><strong><code>${escapeHtml(finding.id)}</code></strong><div class="meta-line">${escapeHtml(finding.category)}</div></td>
+            <td><span class="badge ${sevClass}">${safeSevLabel}</span></td>
+            <td><strong><code>${safeId}</code></strong><div class="meta-line">${safeCategory}</div></td>
             <td><code>${safeFile}:${line}:${col}</code></td>
             <td><strong>${safeTitle}</strong><div>${safeMessage}</div>${excerptHtml}${fixableHtml}</td>
             <td>${standardsHtml}</td>
@@ -444,9 +459,9 @@ export function renderComplianceHtml(input: ComplianceReceiptInput): string {
       <div>
         <h1>${escapeHtml(reportTitle)}</h1>
         <div class="meta-line">
-          <strong>Generated At:</strong> ${escapeHtml(input.generatedAt)} &nbsp;|&nbsp;
+          <strong>Generated At:</strong> ${escapeHtml(scrubRawSecrets(input.generatedAt))} &nbsp;|&nbsp;
           <strong>Tool:</strong> ${toolLabel} &nbsp;|&nbsp;
-          <strong>Files Audited:</strong> ${input.files.length} &nbsp;|&nbsp;
+          <strong>Files Audited:</strong> ${inputFiles.length} &nbsp;|&nbsp;
           <strong>Total Findings:</strong> ${sortedFindings.length}
         </div>
       </div>

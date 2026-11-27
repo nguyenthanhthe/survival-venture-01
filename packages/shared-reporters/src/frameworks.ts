@@ -114,8 +114,9 @@ export function buildFrameworkCoverage(
     if (!finding) continue;
     const isSevere = finding.severity === 'critical' || finding.severity === 'high';
 
-    for (const rawTag of finding.standards ?? []) {
-      const tag = rawTag.trim();
+    const standards = Array.isArray(finding.standards) ? finding.standards : [];
+    for (const rawTag of standards) {
+      const tag = String(rawTag ?? '').trim();
       if (tag.length === 0) continue;
 
       let matchedAny = false;

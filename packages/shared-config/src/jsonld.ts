@@ -13,14 +13,47 @@ export interface ParsedOriginBase {
   basePath: string;
 }
 
+// eslint-disable-next-line no-control-regex
+const ORIGIN_BASE_DISALLOWED_CONTROL_RE = /[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/;
+
 /**
  * Parses an origin+base URL string (e.g. "https://nguyenthanhthe.github.io/survival-venture-01/"
  * or "https://zeroegress.pages.dev") into clean origin + normalized basePath.
+ * Aligns strictly with `normalizeOrigin` (`basePath.ts`) and `sanitizeHttpsUrl` (`commerce.ts`):
+ * rejects non-string inputs, non-whitespace C0/DEL control bytes, `/[\\?#@]/`,
+ * non-ASCII Unicode whitespace, non-http(s) protocols, credentials, queries, and hashes
+ * with `TypeError`.
  */
 export function parseOriginAndBase(originBaseUrl: string): ParsedOriginBase {
-  const parsed = new URL(originBaseUrl.trim());
-  if ((parsed.protocol !== 'https:' && parsed.protocol !== 'http:') || parsed.origin === 'null') {
-    throw new TypeError(`parseOriginAndBase requires an http(s) URL, received: "${originBaseUrl}"`);
+  if (typeof originBaseUrl !== 'string') {
+    throw new TypeError(
+      `parseOriginAndBase requires a string http(s) origin+base URL, received: ${typeof originBaseUrl}`,
+    );
+  }
+  if (ORIGIN_BASE_DISALLOWED_CONTROL_RE.test(originBaseUrl) || /[\\?#@]/.test(originBaseUrl)) {
+    throw new TypeError(
+      `parseOriginAndBase received malformed http(s) origin+base URL: "${originBaseUrl}"`,
+    );
+  }
+  let parsed: URL;
+  try {
+    parsed = new URL(originBaseUrl);
+  } catch {
+    throw new TypeError(
+      `parseOriginAndBase received invalid http(s) origin+base URL: "${originBaseUrl}"`,
+    );
+  }
+  if (
+    (parsed.protocol !== 'https:' && parsed.protocol !== 'http:') ||
+    parsed.origin === 'null' ||
+    parsed.username !== '' ||
+    parsed.password !== '' ||
+    parsed.search !== '' ||
+    parsed.hash !== ''
+  ) {
+    throw new TypeError(
+      `parseOriginAndBase requires an http(s) origin+base URL without credentials, query, or hash: "${originBaseUrl}"`,
+    );
   }
   return {
     origin: parsed.origin,

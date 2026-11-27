@@ -188,5 +188,63 @@ describe('@suite/config basePath helpers', () => {
         ),
       ).toThrow(TypeError);
     });
+
+    it('neutralizes WHATWG backslash and ASCII control-character URL differentials across withBase, stripBase, normalizeBasePath, and buildCanonicalUrl', () => {
+      const originB = 'https://zeroegress.pages.dev';
+      const originA = 'https://nguyenthanhthe.github.io';
+
+      // Backslash protocol-relative bypasses neutralized to on-origin single-slash paths
+      for (const raw of ['/\\evil.com', '\\\\evil.com', '///\\evil.com', '\\/evil.com', '//\\evil.com']) {
+        const resolved = withBase(raw, '/');
+        expect(resolved).toBe('/evil.com');
+        expect(new URL(resolved, `${originB}/`).href).toBe(`${originB}/evil.com`);
+      }
+
+      // ASCII tab/LF/CR/C0/DEL stripping before classification prevents domain confusion (https://docs/)
+      for (const raw of [
+        '///\t/docs/',
+        '///\n/docs/',
+        '///\r/docs/',
+        '///\u0000/docs/',
+        '///\u007f/docs/',
+      ]) {
+        const resolved = withBase(raw, '/');
+        expect(resolved).toBe('/docs/');
+        expect(new URL(resolved, `${originB}/`).href).toBe(`${originB}/docs/`);
+      }
+
+      // Backslash dot-segment traversal clamped safely inside basePath
+      expect(withBase('/survival-venture-01/..\\..\\evil', DEFAULT_BASE_PATH)).toBe(
+        '/survival-venture-01/evil',
+      );
+      expect(stripBase('/survival-venture-01/..\\..\\evil', DEFAULT_BASE_PATH)).toBe('/evil');
+      expect(normalizeBasePath('/\t/survival-venture-01\\')).toBe('/survival-venture-01/');
+      expect(normalizeBasePath('\\\\')).toBe('/');
+
+      // buildCanonicalUrl clamps backslash dot segments and strips origin control chars
+      expect(
+        buildCanonicalUrl('/survival-venture-01/..\\..\\evil', originA, DEFAULT_BASE_PATH),
+      ).toBe('https://nguyenthanhthe.github.io/survival-venture-01/evil');
+      expect(buildCanonicalUrl('/docs/', `${originB}\r\n/`, '/')).toBe(
+        'https://zeroegress.pages.dev/docs/',
+      );
+
+      // buildCanonicalUrl rejects control-char obfuscated and WHATWG backslash protocol-relative URLs
+      for (const malicious of [
+        '//\tcdn.example.com',
+        '//\ncdn.example.com',
+        '//\rcdn.example.com',
+        'java\tscript:alert(1)',
+        'java\nscript:alert(1)',
+        '/\\evil.com',
+        '\\\\evil.com',
+        '\\/evil.com',
+        '/\t\\evil.com',
+        '\\\n\\evil.com',
+      ]) {
+        expect(() => buildCanonicalUrl(malicious, originB, '/')).toThrow(TypeError);
+        expect(() => buildCanonicalUrl(malicious, originA, DEFAULT_BASE_PATH)).toThrow(TypeError);
+      }
+    });
   });
 });

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  buildFrameworkCoverage,
   renderComplianceHtml,
   type AuditFinding,
   type ComplianceReceiptInput,
@@ -242,6 +243,46 @@ describe('@suite/reporters renderComplianceHtml', () => {
       'OpaqueLowerToken987654321',
       'OpaqueUpperToken987654321',
       'MyP@ss*Word9876',
+    ]) {
+      expect(html).not.toContain(leaked);
+    }
+  });
+
+  it('handles nullish findings/files and prototype tool keys in buildFrameworkCoverage and renderComplianceHtml, and scrubs Redis/HAR/quoted-comma secrets', () => {
+    const undefFindings = undefined as unknown as AuditFinding[];
+    const nullFindings = null as unknown as AuditFinding[];
+
+    expect(buildFrameworkCoverage('pipeguard', undefFindings).length).toBeGreaterThan(0);
+    expect(buildFrameworkCoverage('redactrail', nullFindings).length).toBeGreaterThan(0);
+    expect(buildFrameworkCoverage('__proto__' as unknown as 'pipeguard', undefFindings)).toEqual([]);
+    expect(buildFrameworkCoverage('toString' as unknown as 'pipeguard', nullFindings)).toEqual([]);
+
+    const html = renderComplianceHtml({
+      tool: '__proto__' as unknown as 'pipeguard',
+      generatedAt: '2026-11-27T17:15:00Z',
+      files: [null as unknown as ComplianceReceiptInput['files'][number]],
+      findings: [
+        undefined as unknown as AuditFinding,
+        makeFinding({
+          id: 'RT-HAR-REDIS',
+          message:
+            'redis://:SuperRedisAuthPass99@redis.internal:6379/0 rediss://:SuperRedissAuthPass99@redis.internal:6380/0',
+          remediation:
+            '{"text":"{\\"password\\":\\"SuperHarEscaped123\\",\\"api_key\\":\\"HarEscapedKey9876\\"}"}',
+          maskedExcerpt: '{"password": "SuperSecret,TailLeak999"}',
+        }),
+      ],
+    });
+
+    expect(html).toContain('PipeGuard');
+    expect(html).not.toContain('[object Object]');
+    for (const leaked of [
+      'SuperRedisAuthPass99',
+      'SuperRedissAuthPass99',
+      'SuperHarEscaped123',
+      'HarEscapedKey9876',
+      'SuperSecret',
+      'TailLeak999',
     ]) {
       expect(html).not.toContain(leaked);
     }

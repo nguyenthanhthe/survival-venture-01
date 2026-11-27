@@ -1,3 +1,4 @@
+import { scrubRawSecrets } from './escape.js';
 import type { AuditFinding, ToolId } from './types.js';
 
 export type FrameworkStatus = 'No Issues Flagged' | 'Review Recommended' | 'Action Required';
@@ -92,10 +93,12 @@ export function buildFrameworkCoverage(
   tool: ToolId,
   findings: readonly AuditFinding[],
 ): FrameworkCoverageRow[] {
+  const safeTool: ToolId | undefined =
+    tool === 'redactrail' || tool === 'pipeguard' ? tool : undefined;
   const active = new Map<string, FrameworkAccumulator>();
 
   for (const def of COMPLIANCE_FRAMEWORKS) {
-    if (def.defaultTools.includes(tool)) {
+    if (safeTool !== undefined && def.defaultTools.includes(safeTool)) {
       active.set(def.id, {
         def,
         matchedControls: new Set<string>(),
@@ -108,15 +111,16 @@ export function buildFrameworkCoverage(
   const customControls = new Set<string>();
   const customFindingIndices = new Set<number>();
   let customHighOrCritical = false;
+  const findingsList = Array.isArray(findings) ? findings : [];
 
-  for (let i = 0; i < findings.length; i += 1) {
-    const finding = findings[i];
-    if (!finding) continue;
+  for (let i = 0; i < findingsList.length; i += 1) {
+    const finding = findingsList[i];
+    if (!finding || typeof finding !== 'object') continue;
     const isSevere = finding.severity === 'critical' || finding.severity === 'high';
 
     const standards = Array.isArray(finding.standards) ? finding.standards : [];
     for (const rawTag of standards) {
-      const tag = String(rawTag ?? '').trim();
+      const tag = scrubRawSecrets(String(rawTag ?? '').trim());
       if (tag.length === 0) continue;
 
       let matchedAny = false;

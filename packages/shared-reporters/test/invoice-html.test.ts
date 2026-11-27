@@ -74,4 +74,25 @@ describe('@suite/reporters renderInvoiceHtml', () => {
     expect(html).not.toContain('onerror=alert(1)>');
     expect(html).toContain('&lt;script&gt;alert(&quot;xss&quot;)&lt;/script&gt;');
   });
+
+  it('handles nullish runtime fields cleanly without throwing TypeError', () => {
+    const html = renderInvoiceHtml({
+      invoiceNumber: undefined as unknown as string,
+      issueDate: null as unknown as string,
+      buyerName: undefined as unknown as string,
+      buyerEmail: null as unknown as string,
+      buyerCompany: 123 as unknown as string,
+      buyerTaxId: null as unknown as string,
+      productName: undefined as unknown as string,
+      tier: '__proto__' as unknown as 'pro',
+      seats: Number.NaN,
+      amountUsd: -10,
+      licenseReference: null as unknown as string,
+    });
+
+    expect(html.startsWith('<!DOCTYPE html>')).toBe(true);
+    expect(html).toContain('Pro');
+    expect(html).toContain('1 seat');
+    expect(html).toContain('$0.00');
+  });
 });

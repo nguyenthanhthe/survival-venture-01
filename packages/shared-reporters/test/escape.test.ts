@@ -175,6 +175,77 @@ describe('@suite/reporters escape, scrub & currency helpers', () => {
       expect(scrubRawSecrets('AKIA****MPLE')).toBe('AKIA****MPLE');
     });
 
+    it('scrubs empty-username Redis/Rediss AUTH URIs, HAR backslash-escaped JSON secrets, and quoted values with commas or spaces', () => {
+      // 1. Empty-username Redis / Rediss AUTH URIs
+      const redisUri = 'redis://:SuperRedisAuthPass99@redis.internal:6379/0';
+      const scrubbedRedis = scrubRawSecrets(redisUri);
+      expect(scrubbedRedis).toBe('redis://:[REDACTED]@redis.internal:6379/0');
+      expect(scrubbedRedis).not.toContain('SuperRedisAuthPass99');
+      expect(scrubRawSecrets(scrubbedRedis)).toBe(scrubbedRedis);
+
+      const redissUri = 'rediss://:SuperRedissAuthPass99@redis.internal:6380/0';
+      const scrubbedRediss = scrubRawSecrets(redissUri);
+      expect(scrubbedRediss).toBe('rediss://:[REDACTED]@redis.internal:6380/0');
+      expect(scrubbedRediss).not.toContain('SuperRedissAuthPass99');
+      expect(scrubRawSecrets(scrubbedRediss)).toBe(scrubbedRediss);
+
+      const redisAtPass = 'redis://:P@ss@Auth99@redis.internal:6379/0';
+      expect(scrubRawSecrets(redisAtPass)).toBe('redis://:[REDACTED]@redis.internal:6379/0');
+
+      // 2. HAR 1.2 backslash-escaped JSON postData.text secrets (valid outer + inner JSON)
+      const harPayload =
+        '{"text":"{\\"password\\":\\"SuperHarEscaped123\\",\\"api_key\\":\\"HarEscapedKey9876\\",\\"user\\":\\"alice\\"}"}';
+      const scrubbedHar = scrubRawSecrets(harPayload);
+      expect(scrubbedHar).toBe(
+        '{"text":"{\\"password\\":\\"[REDACTED]\\",\\"api_key\\":\\"[REDACTED]\\",\\"user\\":\\"alice\\"}"}',
+      );
+      expect(scrubbedHar).not.toContain('SuperHarEscaped123');
+      expect(scrubbedHar).not.toContain('HarEscapedKey9876');
+      const outerParsed = JSON.parse(scrubbedHar) as { text: string };
+      expect(JSON.parse(outerParsed.text)).toEqual({
+        password: '[REDACTED]',
+        api_key: '[REDACTED]',
+        user: 'alice',
+      });
+      expect(scrubRawSecrets(scrubbedHar)).toBe(scrubbedHar);
+
+      // HAR escaped JSON with commas, spaces, and escaped inner quotes
+      const harComplex = JSON.stringify({
+        text: JSON.stringify({
+          password: 'SuperHar, With Spaces; "Quoted" 999',
+          api_key: 'Har\\Slash\\Key9876',
+        }),
+      });
+      const scrubbedHarComplex = scrubRawSecrets(harComplex);
+      expect(scrubbedHarComplex).not.toContain('SuperHar');
+      expect(scrubbedHarComplex).not.toContain('Quoted');
+      expect(scrubbedHarComplex).not.toContain('Key9876');
+      const parsedHarComplex = JSON.parse(scrubbedHarComplex) as { text: string };
+      expect(JSON.parse(parsedHarComplex.text)).toEqual({
+        password: '[REDACTED]',
+        api_key: '[REDACTED]',
+      });
+      expect(scrubRawSecrets(scrubbedHarComplex)).toBe(scrubbedHarComplex);
+
+      // 3. Quoted secret values containing commas, semicolons, and spaces
+      const quotedComma = '{"password": "SuperSecret,TailLeak999", "other": "kept"}';
+      const scrubbedQuotedComma = scrubRawSecrets(quotedComma);
+      expect(scrubbedQuotedComma).toBe('{"password": "[REDACTED]", "other": "kept"}');
+      expect(scrubbedQuotedComma).not.toContain('SuperSecret');
+      expect(scrubbedQuotedComma).not.toContain('TailLeak999');
+      expect(JSON.parse(scrubbedQuotedComma)).toEqual({
+        password: '[REDACTED]',
+        other: 'kept',
+      });
+      expect(scrubRawSecrets(scrubbedQuotedComma)).toBe(scrubbedQuotedComma);
+
+      const singleQuotedComma = "{'api_key': 'Single,Quoted;Secret 999', 'ok': 'yes'}";
+      const scrubbedSingle = scrubRawSecrets(singleQuotedComma);
+      expect(scrubbedSingle).toBe("{'api_key': '[REDACTED]', 'ok': 'yes'}");
+      expect(scrubbedSingle).not.toContain('Single,Quoted');
+      expect(scrubRawSecrets(scrubbedSingle)).toBe(scrubbedSingle);
+    });
+
     it('preserves SHA-256 digests, 40-hex Git SHAs, already-masked excerpts, and reversible tokens', () => {
       const sha256 = 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855';
       const gitSha = 'c22d7ad4427c6dfe0114a218682e095e30da4ff3';
@@ -186,6 +257,7 @@ describe('@suite/reporters escape, scrub & currency helpers', () => {
         'rev=[EMAIL_01]',
         'pseudo=sha256:a1b2c3d4',
         'postgres://app:[REDACTED]@db.local:5432/app',
+        'redis://:[REDACTED]@redis.internal:6379/0',
         'password=YOUR_KEY_HERE',
         'Bearer ****abcd',
       ].join('\n');
@@ -204,7 +276,16 @@ describe('@suite/reporters escape, scrub & currency helpers', () => {
         'https://u:' + '@'.repeat(100_000),
         'https://u:' + 'a'.repeat(100_000),
         'https://u:'.repeat(10_000),
+        'redis://:' + '@'.repeat(100_000),
+        'redis://:' + 'a'.repeat(100_000),
+        'redis://:'.repeat(10_000),
         '{"password": "' + 'z'.repeat(100_000),
+        '{"password": "' + 'a, b; '.repeat(17_000),
+        '{\\"password\\":\\"' + 'z'.repeat(100_000),
+        '{\\"password\\":\\"' + '\\'.repeat(100_000),
+        '{\\"password\\":\\"' + '\\\\\\"'.repeat(25_000),
+        '{\\"password\\":\\"' + 'a\\\\'.repeat(33_000),
+        '{\\"password\\":\\"'.repeat(5_000),
         'bearer ' + 'b'.repeat(100_000),
       ];
 

@@ -124,26 +124,32 @@ function buildInvoiceStyles(): string {
  */
 export function renderInvoiceHtml(input: InvoiceInput): string {
   const safeSeats =
-    typeof input.seats === 'number' && Number.isFinite(input.seats) && input.seats > 0
+    typeof input?.seats === 'number' && Number.isFinite(input.seats) && input.seats > 0
       ? Math.floor(input.seats)
       : 1;
   const safeAmount =
-    typeof input.amountUsd === 'number' && Number.isFinite(input.amountUsd) && input.amountUsd >= 0
+    typeof input?.amountUsd === 'number' && Number.isFinite(input.amountUsd) && input.amountUsd >= 0
       ? input.amountUsd
       : 0;
   const formattedTotal = formatUsd(safeAmount);
-  const tierLabel = input.tier === 'team' ? 'Team' : 'Pro';
+  const tierLabel = input?.tier === 'team' ? 'Team' : 'Pro';
   const seatsLabel = `${safeSeats} ${safeSeats === 1 ? 'seat' : 'seats'}`;
 
-  const buyerCompany = input.buyerCompany?.trim();
-  const buyerTaxId = input.buyerTaxId?.trim();
-  const licenseReference = input.licenseReference?.trim();
+  const buyerCompany = typeof input?.buyerCompany === 'string' ? input.buyerCompany.trim() : '';
+  const buyerTaxId = typeof input?.buyerTaxId === 'string' ? input.buyerTaxId.trim() : '';
+  const licenseReference =
+    typeof input?.licenseReference === 'string' ? input.licenseReference.trim() : '';
+  const invoiceNumber = typeof input?.invoiceNumber === 'string' ? input.invoiceNumber : '';
+  const issueDate = typeof input?.issueDate === 'string' ? input.issueDate : '';
+  const buyerName = typeof input?.buyerName === 'string' ? input.buyerName : '';
+  const buyerEmail = typeof input?.buyerEmail === 'string' ? input.buyerEmail : '';
+  const productName = typeof input?.productName === 'string' ? input.productName : '';
 
-  const buyerRows: string[] = [`<p><strong>${escapeHtml(input.buyerName)}</strong></p>`];
+  const buyerRows: string[] = [`<p><strong>${escapeHtml(buyerName)}</strong></p>`];
   if (buyerCompany) {
     buyerRows.push(`<p>${escapeHtml(buyerCompany)}</p>`);
   }
-  buyerRows.push(`<p>${escapeHtml(input.buyerEmail)}</p>`);
+  buyerRows.push(`<p>${escapeHtml(buyerEmail)}</p>`);
   if (buyerTaxId) {
     buyerRows.push(`<p><strong>Tax ID / VAT / EIN:</strong> ${escapeHtml(buyerTaxId)}</p>`);
   }
@@ -168,7 +174,7 @@ export function renderInvoiceHtml(input: InvoiceInput): string {
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta http-equiv="Content-Security-Policy" content="${INVOICE_CSP}">
-  <title>Invoice ${escapeHtml(input.invoiceNumber)} — ZeroEgress DevSec Suite</title>
+  <title>Invoice ${escapeHtml(invoiceNumber)} — ZeroEgress DevSec Suite</title>
   <style>${buildInvoiceStyles()}</style>
 </head>
 <body>
@@ -179,8 +185,8 @@ export function renderInvoiceHtml(input: InvoiceInput): string {
         <p>100% Client-Side Developer Security, Privacy &amp; CI FinOps Software</p>
       </div>
       <div class="meta">
-        <div><strong>Invoice Number:</strong> <code>${escapeHtml(input.invoiceNumber)}</code></div>
-        <div><strong>Issue Date:</strong> ${escapeHtml(input.issueDate)}</div>
+        <div><strong>Invoice Number:</strong> <code>${escapeHtml(invoiceNumber)}</code></div>
+        <div><strong>Issue Date:</strong> ${escapeHtml(issueDate)}</div>
         <div><strong>Currency:</strong> USD</div>
         <div><strong>License Type:</strong> Offline Perpetual</div>
       </div>
@@ -205,7 +211,7 @@ export function renderInvoiceHtml(input: InvoiceInput): string {
       </thead>
       <tbody>
         <tr>
-          <td>${escapeHtml(input.productName)} — ${tierLabel} Offline License</td>
+          <td>${escapeHtml(productName)} — ${tierLabel} Offline License</td>
           <td>${tierLabel}</td>
           <td>${seatsLabel}</td>
           <td class="num">${escapeHtml(formattedTotal)}</td>

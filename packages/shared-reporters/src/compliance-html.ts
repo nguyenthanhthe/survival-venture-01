@@ -11,6 +11,7 @@ import {
   type AuditFinding,
   type ComplianceReceiptInput,
   type Severity,
+  type ToolId,
 } from './types.js';
 
 const REPORT_CSP =
@@ -240,14 +241,19 @@ function buildComplianceStyles(): string {
  * Contains ZERO <script> tags, ZERO external URLs, and ZERO raw unredacted secrets.
  */
 export function renderComplianceHtml(input: ComplianceReceiptInput): string {
-  const isRedacTrail = input.tool === 'redactrail';
+  const isRedacTrail = input?.tool === 'redactrail';
+  const safeTool: ToolId = isRedacTrail ? 'redactrail' : 'pipeguard';
   const reportTitle = isRedacTrail
     ? 'RedacTrail — Privacy & Secret Sanitization Compliance Receipt'
     : 'PipeGuard — CI/CD & Container Security & FinOps Audit Report';
   const toolLabel = isRedacTrail ? 'RedacTrail' : 'PipeGuard';
 
-  const inputFiles = Array.isArray(input.files) ? input.files : [];
-  const inputFindings = Array.isArray(input.findings) ? input.findings : [];
+  const inputFiles = Array.isArray(input?.files)
+    ? input.files.filter((f) => Boolean(f && typeof f === 'object'))
+    : [];
+  const inputFindings = Array.isArray(input?.findings)
+    ? input.findings.filter((f): f is AuditFinding => Boolean(f && typeof f === 'object'))
+    : [];
   const sortedFindings = sortFindingsNonMutating(inputFindings);
   const sevCounts: Record<Severity, number> = {
     critical: 0,
@@ -257,14 +263,14 @@ export function renderComplianceHtml(input: ComplianceReceiptInput): string {
     info: 0,
   };
   for (const f of sortedFindings) {
-    if (Object.prototype.hasOwnProperty.call(sevCounts, f.severity)) {
+    if (isValidSeverity(f.severity)) {
       sevCounts[f.severity] += 1;
     }
   }
 
   const metricCards: string[] = [];
 
-  if (input.postureScore) {
+  if (input?.postureScore && typeof input.postureScore === 'object') {
     const clampedScore = Number.isFinite(input.postureScore.score)
       ? Math.max(0, Math.min(100, Math.round(input.postureScore.score)))
       : 0;
@@ -279,7 +285,7 @@ export function renderComplianceHtml(input: ComplianceReceiptInput): string {
       </div>`);
   }
 
-  if (input.monthlyCostSummary) {
+  if (input?.monthlyCostSummary && typeof input.monthlyCostSummary === 'object') {
     const currentUsd = Number.isFinite(input.monthlyCostSummary.currentUsd)
       ? Math.max(0, input.monthlyCostSummary.currentUsd)
       : 0;
@@ -337,15 +343,17 @@ export function renderComplianceHtml(input: ComplianceReceiptInput): string {
                 Number.isFinite(fileRec.findingCount) && fileRec.findingCount >= 0
                   ? Math.floor(fileRec.findingCount)
                   : 0;
+              const safeInputHash = scrubRawSecrets(fileRec.inputSha256);
+              const safeOutputHash = scrubRawSecrets(fileRec.outputSha256);
               const status =
-                fileRec.inputSha256 !== fileRec.outputSha256
+                String(fileRec.inputSha256 ?? '') !== String(fileRec.outputSha256 ?? '')
                   ? 'Sanitized / Modified'
                   : 'Unchanged';
               return `
           <tr>
             <td><code>${escapeHtml(scrubRawSecrets(fileRec.name))}</code></td>
-            <td><code class="hash">${escapeHtml(fileRec.inputSha256)}</code></td>
-            <td><code class="hash">${escapeHtml(fileRec.outputSha256)}</code></td>
+            <td><code class="hash">${escapeHtml(safeInputHash)}</code></td>
+            <td><code class="hash">${escapeHtml(safeOutputHash)}</code></td>
             <td>${safeCount}</td>
             <td>${status}</td>
           </tr>`;
@@ -354,7 +362,7 @@ export function renderComplianceHtml(input: ComplianceReceiptInput): string {
         </tbody>
       </table>`;
 
-  const frameworkRows = buildFrameworkCoverage(input.tool, sortedFindings);
+  const frameworkRows = buildFrameworkCoverage(safeTool, sortedFindings);
   const frameworksHtml = `
     <table>
       <thead>
@@ -402,11 +410,9 @@ export function renderComplianceHtml(input: ComplianceReceiptInput): string {
         <tbody>
           ${sortedFindings
             .map((finding) => {
-              const safeSevClass = Object.prototype.hasOwnProperty.call(sevCounts, finding.severity)
-                ? finding.severity
-                : 'info';
+              const safeSevClass = isValidSeverity(finding.severity) ? finding.severity : 'info';
               const sevClass = `sev-${safeSevClass}`;
-              const safeSevLabel = escapeHtml(String(finding.severity ?? 'info'));
+              const safeSevLabel = escapeHtml(scrubRawSecrets(String(finding.severity ?? 'info')));
               const safeId = escapeHtml(scrubRawSecrets(finding.id));
               const safeCategory = escapeHtml(scrubRawSecrets(finding.category));
               const safeTitle = escapeHtml(scrubRawSecrets(finding.title));
@@ -415,7 +421,10 @@ export function renderComplianceHtml(input: ComplianceReceiptInput): string {
               const safeFile = escapeHtml(scrubRawSecrets(finding.file));
               const line = clampPositiveInt(finding.line, 1);
               const col = clampPositiveInt(finding.column, 1);
-              const excerpt = formatMaskedExcerpt(finding.maskedExcerpt, 120);
+              const excerpt = formatMaskedExcerpt(
+                typeof finding.maskedExcerpt === 'string' ? finding.maskedExcerpt : undefined,
+                120,
+              );
               const excerptHtml = excerpt
                 ? `<div style="margin-top:4px;"><code>${escapeHtml(excerpt)}</code></div>`
                 : '';
@@ -459,7 +468,7 @@ export function renderComplianceHtml(input: ComplianceReceiptInput): string {
       <div>
         <h1>${escapeHtml(reportTitle)}</h1>
         <div class="meta-line">
-          <strong>Generated At:</strong> ${escapeHtml(scrubRawSecrets(input.generatedAt))} &nbsp;|&nbsp;
+          <strong>Generated At:</strong> ${escapeHtml(scrubRawSecrets(input?.generatedAt ?? ''))} &nbsp;|&nbsp;
           <strong>Tool:</strong> ${toolLabel} &nbsp;|&nbsp;
           <strong>Files Audited:</strong> ${inputFiles.length} &nbsp;|&nbsp;
           <strong>Total Findings:</strong> ${sortedFindings.length}

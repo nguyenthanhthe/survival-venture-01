@@ -33,6 +33,10 @@ const SEVERITY_RANK: Readonly<Record<Severity, number>> = {
   info: 4,
 };
 
+function resolveToolId(tool: unknown): ToolId {
+  return tool === 'redactrail' || tool === 'pipeguard' ? tool : 'pipeguard';
+}
+
 function normalizeSeverity(severity: Severity): Severity {
   return typeof severity === 'string' && Object.prototype.hasOwnProperty.call(SEVERITY_RANK, severity)
     ? severity
@@ -67,6 +71,10 @@ function mapSeverityToSecurityScore(severity: Severity): string {
   }
 }
 
+function safeTrimmedString(value: unknown): string {
+  return typeof value === 'string' ? value.trim() : '';
+}
+
 function dedupeStrings(items: readonly string[]): string[] {
   const seen = new Set<string>();
   const out: string[] = [];
@@ -80,13 +88,13 @@ function dedupeStrings(items: readonly string[]): string[] {
   return out;
 }
 
-function buildRuleHelpMarkdown(finding: AuditFinding, ruleId: string): string {
-  const title = scrubRawSecrets(finding.title?.trim() || ruleId);
-  const remediation = scrubRawSecrets(
-    finding.remediation?.trim() || 'Review and remediate this finding.',
-  );
-  const standards = dedupeStrings(Array.isArray(finding.standards) ? finding.standards : []);
-  const lines = [`### ${ruleId}: ${title}`, '', `**Remediation:** ${remediation}`];
+function buildRuleHelpMarkdown(
+  ruleId: string,
+  safeTitle: string,
+  safeRemediation: string,
+  standards: readonly string[],
+): string {
+  const lines = [`### ${ruleId}: ${safeTitle}`, '', `**Remediation:** ${safeRemediation}`];
   if (standards.length > 0) {
     lines.push('', `**Standards:** ${standards.join(', ')}`);
   }
@@ -97,19 +105,35 @@ function buildRuleHelpMarkdown(finding: AuditFinding, ruleId: string): string {
  * Serializes AuditFinding[] to GitHub Code Scanning-compatible OASIS SARIF 2.1.0 JSON.
  */
 export function toSarif(opts: SarifExportOptions): string {
-  const meta = TOOL_METADATA[opts.tool] ?? TOOL_METADATA.pipeguard;
-  const rawVersion = opts.version?.trim() || '1.0.0';
+  const safeTool = resolveToolId(opts?.tool);
+  const meta = TOOL_METADATA[safeTool];
+  const rawVersion = safeTrimmedString(opts?.version) || '1.0.0';
   const cleanedSemver = rawVersion.replace(/^v/, '');
   const semanticVersion = SEMVER_RE.test(cleanedSemver) ? cleanedSemver : undefined;
+  const findingsList = Array.isArray(opts?.findings) ? opts.findings : [];
 
   const ruleIndexById = new Map<string, number>();
   const rules: SarifRule[] = [];
   const results: SarifResult[] = [];
 
-  for (const finding of opts.findings) {
-    const ruleId = finding.id?.trim() || 'UNKNOWN-RULE';
+  for (const finding of findingsList) {
+    if (!finding || typeof finding !== 'object') {
+      continue;
+    }
+
+    const ruleId = scrubRawSecrets(safeTrimmedString(finding.id)) || 'UNKNOWN-RULE';
     const severity = normalizeSeverity(finding.severity);
+    const safeCategory = scrubRawSecrets(safeTrimmedString(finding.category)) || 'general';
     const standards = dedupeStrings(Array.isArray(finding.standards) ? finding.standards : []);
+    const safeTitle = scrubRawSecrets(safeTrimmedString(finding.title)) || ruleId;
+    const rawRemediation = safeTrimmedString(finding.remediation);
+    const scrubbedRemediation = scrubRawSecrets(rawRemediation);
+    const ruleRemediation = scrubbedRemediation || 'Review and remediate this finding.';
+    const safeMessage = scrubRawSecrets(safeTrimmedString(finding.message)) || safeTitle;
+    const safeFile = scrubRawSecrets(typeof finding.file === 'string' ? finding.file : '');
+    const findingTool =
+      finding.tool === 'redactrail' || finding.tool === 'pipeguard' ? finding.tool : safeTool;
+
     const existingIdx = ruleIndexById.get(ruleId);
 
     let ruleIndex: number;
@@ -117,13 +141,7 @@ export function toSarif(opts: SarifExportOptions): string {
       ruleIndex = rules.length;
       ruleIndexById.set(ruleId, ruleIndex);
 
-      const safeTitle = scrubRawSecrets(finding.title?.trim() || ruleId);
-      const safeRemediation = scrubRawSecrets(
-        finding.remediation?.trim() || 'Review and remediate this finding.',
-      );
-      const fullDesc = finding.remediation?.trim()
-        ? `${safeTitle}. ${safeRemediation}`
-        : safeTitle;
+      const fullDesc = rawRemediation ? `${safeTitle}. ${ruleRemediation}` : safeTitle;
 
       rules.push({
         id: ruleId,
@@ -131,15 +149,15 @@ export function toSarif(opts: SarifExportOptions): string {
         shortDescription: { text: safeTitle },
         fullDescription: { text: fullDesc },
         help: {
-          text: safeRemediation,
-          markdown: buildRuleHelpMarkdown(finding, ruleId),
+          text: ruleRemediation,
+          markdown: buildRuleHelpMarkdown(ruleId, safeTitle, ruleRemediation, standards),
         },
         defaultConfiguration: {
           level: mapSeverityToSarifLevel(severity),
         },
         properties: {
           tags: standards,
-          category: finding.category?.trim() || 'general',
+          category: safeCategory,
           severity,
           'security-severity': mapSeverityToSecurityScore(severity),
         },
@@ -180,7 +198,7 @@ export function toSarif(opts: SarifExportOptions): string {
         effectiveEndLine === startLine ? Math.max(startColumn, rawEndCol) : rawEndCol;
     }
 
-    if (finding.maskedExcerpt && finding.maskedExcerpt.trim().length > 0) {
+    if (typeof finding.maskedExcerpt === 'string' && finding.maskedExcerpt.trim().length > 0) {
       region.snippet = {
         text: scrubRawSecrets(finding.maskedExcerpt),
       };
@@ -191,13 +209,13 @@ export function toSarif(opts: SarifExportOptions): string {
       ruleIndex,
       level: mapSeverityToSarifLevel(severity),
       message: {
-        text: scrubRawSecrets(finding.message?.trim() || finding.title?.trim() || ruleId),
+        text: safeMessage,
       },
       locations: [
         {
           physicalLocation: {
             artifactLocation: {
-              uri: toSarifArtifactUri(finding.file),
+              uri: toSarifArtifactUri(safeFile),
             },
             region,
           },
@@ -205,11 +223,11 @@ export function toSarif(opts: SarifExportOptions): string {
       ],
       properties: {
         severity,
-        category: finding.category?.trim() || 'general',
+        category: safeCategory,
         standards,
-        remediation: scrubRawSecrets(finding.remediation?.trim() || ''),
+        remediation: scrubbedRemediation,
         fixable: Boolean(finding.fixable),
-        tool: finding.tool,
+        tool: findingTool,
       },
     });
   }

@@ -228,4 +228,77 @@ describe('@suite/reporters toSarif', () => {
     }
     expect(() => JSON.parse(rawSarif)).not.toThrow();
   });
+
+  it('handles nullish findings and prototype-property tool names without crashing or omitting required SARIF driver fields', () => {
+    const undefFindings = undefined as unknown as AuditFinding[];
+    const nullFindings = null as unknown as AuditFinding[];
+
+    for (const badFindings of [undefFindings, nullFindings]) {
+      const parsed = JSON.parse(
+        toSarif({ tool: 'pipeguard', version: '1.0.0', findings: badFindings }),
+      ) as SarifLog;
+      expect(parsed.runs[0]?.tool.driver.name).toBe('PipeGuard');
+      expect(parsed.runs[0]?.results).toEqual([]);
+    }
+
+    const mixedFindings = [
+      undefined as unknown as AuditFinding,
+      null as unknown as AuditFinding,
+      makeFinding({ id: 'PG-VALID-1' }),
+    ];
+    const parsedMixed = JSON.parse(
+      toSarif({ tool: 'pipeguard', version: '1.0.0', findings: mixedFindings }),
+    ) as SarifLog;
+    expect(parsedMixed.runs[0]?.results).toHaveLength(1);
+
+    for (const protoTool of ['__proto__', 'toString', 'constructor', undefined]) {
+      const parsed = JSON.parse(
+        toSarif({
+          tool: protoTool as unknown as 'pipeguard',
+          version: '1.0.0',
+          findings: [],
+        }),
+      ) as SarifLog;
+      const driver = parsed.runs[0]?.tool.driver;
+      expect(driver?.name).toBe('PipeGuard');
+      expect(driver?.informationUri).toBe(
+        'https://nguyenthanhthe.github.io/survival-venture-01/pipeguard/',
+      );
+    }
+  });
+
+  it('scrubs Redis empty-username URIs, HAR escaped JSON secrets, quoted comma values, and secrets inside finding.id/category/file', () => {
+    const rawSarif = toSarif({
+      tool: 'redactrail',
+      version: '1.0.0',
+      findings: [
+        makeFinding({
+          id: 'RT-password=RuleIdSecret999',
+          tool: 'redactrail',
+          category: 'cat-redis://:CatRedisPass99@redis.internal:6379/0',
+          file: 'dumps/redis://:FileRedisPass99@redis.internal:6379/0.log',
+          message:
+            'redis://:SuperRedisAuthPass99@redis.internal:6379/0 rediss://:SuperRedissAuthPass99@redis.internal:6380/0',
+          remediation:
+            '{"text":"{\\"password\\":\\"SuperHarEscaped123\\",\\"api_key\\":\\"HarEscapedKey9876\\"}"}',
+          maskedExcerpt: '{"password": "SuperSecret,TailLeak999"}',
+        }),
+      ],
+    });
+
+    for (const leaked of [
+      'RuleIdSecret999',
+      'CatRedisPass99',
+      'FileRedisPass99',
+      'SuperRedisAuthPass99',
+      'SuperRedissAuthPass99',
+      'SuperHarEscaped123',
+      'HarEscapedKey9876',
+      'SuperSecret',
+      'TailLeak999',
+    ]) {
+      expect(rawSarif).not.toContain(leaked);
+    }
+    expect(() => JSON.parse(rawSarif)).not.toThrow();
+  });
 });

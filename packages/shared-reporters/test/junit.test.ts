@@ -129,4 +129,61 @@ describe('@suite/reporters toJunitXml', () => {
       expect(xml).not.toContain(leaked);
     }
   });
+
+  it('handles nullish findings and prototype-property tool names cleanly without leaking native Object.prototype text', () => {
+    const undefFindings = undefined as unknown as AuditFinding[];
+    const nullFindings = null as unknown as AuditFinding[];
+
+    for (const badFindings of [undefFindings, nullFindings]) {
+      const xml = toJunitXml('pipeguard', badFindings);
+      assertStrictXml10Parseable(xml);
+      expect(xml).toContain('tests="1" failures="0" errors="0"');
+    }
+
+    for (const protoTool of ['__proto__', 'toString', 'constructor', undefined]) {
+      const xml = toJunitXml(protoTool as unknown as 'pipeguard', []);
+      assertStrictXml10Parseable(xml);
+      expect(xml).toContain('<testsuites name="ZeroEgress" tests="1" failures="0" errors="0">');
+      expect(xml).toContain('<testsuite name="zeroegress"');
+      expect(xml).toContain('name="No findings detected"');
+      expect(xml).not.toContain('[native code]');
+      expect(xml).not.toContain('[object Object]');
+    }
+  });
+
+  it('scrubs Redis empty-username URIs, HAR escaped JSON secrets, quoted comma values, and secrets inside finding.id/category/file', () => {
+    const xml = toJunitXml('redactrail', [
+      {
+        id: 'RT-password=RuleIdSecret999',
+        tool: 'redactrail',
+        severity: 'high',
+        category: 'cat-redis://:CatRedisPass99@redis.internal:6379/0',
+        title: 'HAR and Redis leak',
+        message:
+          'redis://:SuperRedisAuthPass99@redis.internal:6379/0 rediss://:SuperRedissAuthPass99@redis.internal:6380/0',
+        file: 'dumps/redis://:FileRedisPass99@redis.internal:6379/0.log',
+        line: 5,
+        column: 1,
+        standards: ['SOC2-CC6.1'],
+        remediation:
+          '{"text":"{\\"password\\":\\"SuperHarEscaped123\\",\\"api_key\\":\\"HarEscapedKey9876\\"}"}',
+        maskedExcerpt: '{"password": "SuperSecret,TailLeak999"}',
+      },
+    ]);
+
+    assertStrictXml10Parseable(xml);
+    for (const leaked of [
+      'RuleIdSecret999',
+      'CatRedisPass99',
+      'FileRedisPass99',
+      'SuperRedisAuthPass99',
+      'SuperRedissAuthPass99',
+      'SuperHarEscaped123',
+      'HarEscapedKey9876',
+      'SuperSecret',
+      'TailLeak999',
+    ]) {
+      expect(xml).not.toContain(leaked);
+    }
+  });
 });

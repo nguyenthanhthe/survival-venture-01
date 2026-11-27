@@ -50,15 +50,17 @@ export function escapeXml(str: string): string {
 
 const MASKED_ASTERISK_RUN_RE = /\*{2,}/;
 const MASKED_TOKEN_RE = /^\[[A-Z0-9_:-]+\]$/;
+const SHA256_PSEUDONYM_RE = /^sha256:[0-9a-f]{8,64}$/i;
 const BENIGN_PLACEHOLDER_RE =
   /^(?:example|sample|dummy|placeholder|changeme|change_me|your[_-]?key(?:[_-]?here)?|your[_-]?secret(?:[_-]?here)?|your[_-]?token(?:[_-]?here)?|your[_-]?password(?:[_-]?here)?|<redacted>|redacted|none|null|undefined|test[_-]?value)$/i;
 
 function isAlreadyMaskedOrBenign(val: string): boolean {
-  if (MASKED_ASTERISK_RUN_RE.test(val)) return true;
-  if (val.startsWith('[REDACTED')) return true;
-  if (MASKED_TOKEN_RE.test(val)) return true;
-  if (val.startsWith('sha256:')) return true;
-  if (BENIGN_PLACEHOLDER_RE.test(val)) return true;
+  const trimmed = val.trim();
+  if (trimmed.length === 0) return true;
+  if (MASKED_ASTERISK_RUN_RE.test(trimmed)) return true;
+  if (MASKED_TOKEN_RE.test(trimmed)) return true;
+  if (SHA256_PSEUDONYM_RE.test(trimmed)) return true;
+  if (BENIGN_PLACEHOLDER_RE.test(trimmed)) return true;
   return false;
 }
 
@@ -79,10 +81,22 @@ const PYPI_TOKEN_RE = /\bpypi-[A-Za-z0-9_-]{30,}\b/g;
 const HF_TOKEN_RE = /\bhf_[A-Za-z0-9]{25,}\b/g;
 const JWT_RE = /\beyJ[A-Za-z0-9_-]{6,}\.eyJ[A-Za-z0-9_-]{6,}\.[A-Za-z0-9_-]{10,}\b/g;
 const CREDENTIALED_URI_RE =
-  /(\b(?:postgres(?:ql)?|mysql|mariadb|mongodb(?:\+srv)?|rediss?|amqps?|https?):\/\/[^\s:@/]{1,128}:)([^\s/"'`,;<>)\]}]{1,512})(@)/gi;
+  /(\b(?:postgres(?:ql)?|mysql|mariadb|mongodb(?:\+srv)?|rediss?|amqps?|https?):\/\/[^\s:@/]{0,128}:)([^\s/"'`,;<>)\]}]{1,512})(@)/gi;
 const BEARER_TOKEN_RE = /(\bBearer\s+)([A-Za-z0-9._~+/=-]{16,})/gi;
-const SECRET_ASSIGNMENT_RE =
-  /(\b(?:aws_secret_access_key|secret_key|private_key|api_key|apikey|access_token|auth_token|client_secret|db_password|password)["']?\s*[:=]\s*["']?)([^\s"'`;,]{8,})(["']?)/gi;
+// Disjoint, bounded secret-assignment patterns (strictly linear / ReDoS-safe):
+// 1. HAR backslash-escaped JSON/string quoted assignments (e.g., \"password\":\"...\")
+const SECRET_ESCAPED_DOUBLE_QUOTED_RE =
+  /(\b(?:aws_secret_access_key|secret_key|private_key|api_key|apikey|access_token|auth_token|client_secret|db_password|password)(?:\\["'])?[ \t]{0,16}[:=][ \t]{0,16}\\")((?:[^\\"\r\n]|\\\\(?:\\\\|\\"|[^\\"\r\n])|\\[^\\"\r\n]){8,512})(\\")/gi;
+const SECRET_ESCAPED_SINGLE_QUOTED_RE =
+  /(\b(?:aws_secret_access_key|secret_key|private_key|api_key|apikey|access_token|auth_token|client_secret|db_password|password)(?:\\["'])?[ \t]{0,16}[:=][ \t]{0,16}\\')((?:[^\\'\r\n]|\\\\(?:\\\\|\\'|[^\\'\r\n])|\\[^\\'\r\n]){8,512})(\\')/gi;
+// 2. Standard quoted assignments allowing commas, semicolons, and spaces inside matching quotes
+const SECRET_DOUBLE_QUOTED_RE =
+  /(\b(?:aws_secret_access_key|secret_key|private_key|api_key|apikey|access_token|auth_token|client_secret|db_password|password)["']?[ \t]{0,16}[:=][ \t]{0,16}")((?:[^"\\\r\n]|\\[^\r\n]){8,512})(")/gi;
+const SECRET_SINGLE_QUOTED_RE =
+  /(\b(?:aws_secret_access_key|secret_key|private_key|api_key|apikey|access_token|auth_token|client_secret|db_password|password)["']?[ \t]{0,16}[:=][ \t]{0,16}')((?:[^'\\\r\n]|\\[^\r\n]){8,512})(')/gi;
+// 3. Unquoted (and truncated unclosed-quote fallback) assignments
+const SECRET_UNQUOTED_RE =
+  /(\b(?:aws_secret_access_key|secret_key|private_key|api_key|apikey|access_token|auth_token|client_secret|db_password|password)(?:\\?["'])?[ \t]{0,16}[:=][ \t]{0,16}(?:\\?["'])?)([^\s"'`\\;,]{8,})((?:\\?["'])?)/gi;
 
 /**
  * Defense-in-depth, ReDoS-safe, idempotent secret scrubber applied to report text & snippets.
@@ -119,11 +133,18 @@ export function scrubRawSecrets(text: string): string {
     isAlreadyMaskedOrBenign(token) ? full : `${prefix}[REDACTED]`,
   );
 
-  out = out.replace(
-    SECRET_ASSIGNMENT_RE,
-    (full: string, prefix: string, secret: string, suffix: string) =>
-      isAlreadyMaskedOrBenign(secret) ? full : `${prefix}[REDACTED]${suffix}`,
-  );
+  const scrubAssignment = (
+    full: string,
+    prefix: string,
+    secret: string,
+    suffix: string,
+  ): string => (isAlreadyMaskedOrBenign(secret) ? full : `${prefix}[REDACTED]${suffix}`);
+
+  out = out.replace(SECRET_ESCAPED_DOUBLE_QUOTED_RE, scrubAssignment);
+  out = out.replace(SECRET_ESCAPED_SINGLE_QUOTED_RE, scrubAssignment);
+  out = out.replace(SECRET_DOUBLE_QUOTED_RE, scrubAssignment);
+  out = out.replace(SECRET_SINGLE_QUOTED_RE, scrubAssignment);
+  out = out.replace(SECRET_UNQUOTED_RE, scrubAssignment);
 
   return out;
 }
@@ -135,7 +156,7 @@ export function formatMaskedExcerpt(
   excerpt: string | undefined,
   maxLen = 120,
 ): string | undefined {
-  if (!excerpt) return undefined;
+  if (typeof excerpt !== 'string') return undefined;
   const trimmed = excerpt.trim();
   if (trimmed.length === 0) return undefined;
   const scrubbed = scrubRawSecrets(trimmed).replace(/\r?\n/g, ' ');

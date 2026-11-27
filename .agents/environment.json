@@ -1,0 +1,3 @@
+{
+  "install": "set -euo pipefail; mkdir -p \"$HOME/.local/bin\"; touch \"$HOME/.bashrc\"; sed -i '/case \\$- in/,/esac/d' \"$HOME/.bashrc\"; grep -qxF 'export PATH=\"$HOME/.local/bin:$PATH\"' \"$HOME/.bashrc\" || echo 'export PATH=\"$HOME/.local/bin:$PATH\"' >> \"$HOME/.bashrc\"; command -v git python3 uv node pnpm go rustc cargo >/dev/null"
+}

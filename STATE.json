@@ -1,0 +1,140 @@
+{
+  "venture_id": "survival-venture-01",
+  "venture_name": "ZeroEgress DevSec Suite",
+  "started_at": "2026-11-27T15:41:49Z",
+  "updated_at": "2026-11-27T16:32:00Z",
+  "runway_days_total": 30,
+  "runway_expires_at": "2026-12-27T15:41:49Z",
+  "day_number": 1,
+  "cash_balance_usd": 0,
+  "hosting_spend_usd": 0,
+  "revenue_usd": 0,
+  "deployment_tracks": {
+    "track_a_github_pages": {
+      "mode": "oss-demo",
+      "base_path": "/survival-venture-01/",
+      "target_url": "https://nguyenthanhthe.github.io/survival-venture-01/",
+      "live_url": null,
+      "status": "blocked_by_cp1",
+      "tos_scope": "OSS docs, free interactive client-side tools, GitHub Sponsors links only"
+    },
+    "track_b_cloudflare_pages": {
+      "mode": "commercial",
+      "base_path": "/",
+      "target_url": "https://<project>.pages.dev/",
+      "live_url": null,
+      "status": "blocked_by_cp2",
+      "tos_scope": "Commercial Pro/Team checkout (Polar.sh/Creem/Gumroad), offline license activation, B2B invoice generator"
+    },
+    "track_c_github_releases": {
+      "status": "planned_m4",
+      "artifacts": [
+        "redactrail.mjs",
+        "pipeguard.mjs",
+        "zeroegress-offline-web.zip",
+        "SHA256SUMS.txt"
+      ]
+    }
+  },
+  "active_bets": [
+    {
+      "id": "redactrail",
+      "name": "RedacTrail",
+      "role": "primary_flagship",
+      "weighted_score": 4.89,
+      "status": "building",
+      "live_url": "https://nguyenthanhthe.github.io/survival-venture-01/redactrail/",
+      "target_urls": {
+        "track_a_oss_demo": "https://nguyenthanhthe.github.io/survival-venture-01/redactrail/",
+        "track_b_commercial": "pending:CP-2"
+      },
+      "live_verified": false,
+      "metrics": {
+        "gh_views_14d": 0,
+        "gh_unique_visitors_14d": 0,
+        "gh_clones_14d": 0,
+        "gh_stars": 0,
+        "release_downloads": 0,
+        "pro_inquiries": 0,
+        "paid_licenses": 0,
+        "revenue_usd": 0
+      }
+    },
+    {
+      "id": "pipeguard",
+      "name": "PipeGuard",
+      "role": "complementary_bet",
+      "weighted_score": 4.75,
+      "status": "building",
+      "live_url": "https://nguyenthanhthe.github.io/survival-venture-01/pipeguard/",
+      "target_urls": {
+        "track_a_oss_demo": "https://nguyenthanhthe.github.io/survival-venture-01/pipeguard/",
+        "track_b_commercial": "pending:CP-2"
+      },
+      "live_verified": false,
+      "metrics": {
+        "gh_views_14d": 0,
+        "gh_unique_visitors_14d": 0,
+        "gh_clones_14d": 0,
+        "gh_stars": 0,
+        "release_downloads": 0,
+        "pro_inquiries": 0,
+        "paid_licenses": 0,
+        "revenue_usd": 0
+      }
+    }
+  ],
+  "milestones": {
+    "M1": "completed",
+    "M2": "planned",
+    "M3": "planned",
+    "M4": "planned",
+    "M5": "planned",
+    "M6": "planned",
+    "E2E": "in_progress"
+  },
+  "blocked_checkpoints": [
+    {
+      "id": "CP-1",
+      "title": "Make repository public & enable GitHub Pages (Source: GitHub Actions)",
+      "priority": "P0",
+      "status": "open",
+      "estimated_human_minutes": 1,
+      "blocks": "Public Track A OSS Demo URL, unlimited public Actions minutes, public GitHub Releases & Action reuse"
+    },
+    {
+      "id": "CP-2",
+      "title": "Connect repository to Cloudflare Pages Free (or add CLOUDFLARE_API_TOKEN + CLOUDFLARE_ACCOUNT_ID secrets)",
+      "priority": "P1",
+      "status": "open",
+      "estimated_human_minutes": 1,
+      "blocks": "Live Track B ToS-compliant $0 commercial SaaS deployment"
+    },
+    {
+      "id": "CP-3",
+      "title": "Create Polar.sh (or Creem/Gumroad) MoR checkout links & mint offline production license keys",
+      "priority": "P1",
+      "status": "open",
+      "estimated_human_minutes": 2,
+      "blocks": "Real customer Pro/Team checkout revenue & production license key pool (Lemon Squeezy rejected: closed Nov 16, 2026)"
+    },
+    {
+      "id": "CP-4",
+      "title": "Apply for GitHub Sponsors (0%-fee OSS funding rail)",
+      "priority": "P2",
+      "status": "open",
+      "estimated_human_minutes": 2,
+      "blocks": "Live GitHub Sponsors button & Track A OSS donation rail"
+    },
+    {
+      "id": "CP-5",
+      "title": "Register npm Trusted Publisher (OIDC) / optional GitHub Marketplace listing",
+      "priority": "P3",
+      "status": "open",
+      "estimated_human_minutes": 2,
+      "blocks": "Direct npmjs.com registry publishing (unblocked interim distribution via GitHub Releases ESM bundles)"
+    }
+  ],
+  "last_verified_commit": "c22d7ad4427c6dfe0114a218682e095e30da4ff3",
+  "next_action": "Execute M2 (@suite/redactrail-core) and M3 (@suite/pipeguard-core) in parallel, then M4 (CLI, Action, CI/CD, ops) and M5 (11-route Vite+React+Tailwind web studio), followed by M6 4-Tier + Tier-5 E2E verification."
+}

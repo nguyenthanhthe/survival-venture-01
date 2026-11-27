@@ -1,0 +1,30 @@
+{
+  "name": "survival-venture-01",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "ZeroEgress DevSec Suite — 100% client-side RedacTrail (PII/secret/HAR/AI-prompt sanitizer) and PipeGuard (CI/CD, Dockerfile, K8s & Compose security + 2026 cost auditor)",
+  "license": "MIT",
+  "packageManager": "pnpm@12.21.0",
+  "engines": {
+    "node": ">=22.12.0",
+    "pnpm": ">=12.0.0"
+  },
+  "scripts": {
+    "typecheck": "pnpm -r --if-present run typecheck",
+    "test": "vitest run",
+    "build": "pnpm -r --if-present run build",
+    "build:commercial": "VITE_DEPLOY_MODE=commercial VITE_BASE_PATH=/ pnpm --filter @suite/web... run build",
+    "test:e2e": "pnpm --dir e2e test",
+    "test:e2e:tier1": "pnpm --dir e2e test:tier1",
+    "test:e2e:tier2": "pnpm --dir e2e test:tier2",
+    "test:e2e:tier3": "pnpm --dir e2e test:tier3",
+    "test:e2e:tier4": "pnpm --dir e2e test:tier4"
+  },
+  "devDependencies": {
+    "@types/node": "^22.20.7",
+    "typescript": "^5.9.3",
+    "vite": "^6.4.6",
+    "vitest": "^4.1.12"
+  }
+}

@@ -1,0 +1,62 @@
+# Venture Ledger — ZeroEgress DevSec Suite (`survival-venture-01`)
+
+> **Append-Only Rule:** Never delete or rewrite prior entries. Record every architectural pivot, cost, revenue event, traction checkpoint, and engineering lesson chronologically in UTC.
+
+## Running Financial & Runway Summary
+
+| Metric | Current Value | Notes |
+|---|---|---|
+| **Venture Start (UTC)** | `2026-11-27T15:41:49Z` | 30-day autonomous survival experiment (`runway_expires_at: 2026-12-27T15:41:49Z`) |
+| **Current Day** | Day 1 / 30 | 29+ days remaining |
+| **Starting Balance** | `$0.00` | Strict `$0` upfront constraint |
+| **Cumulative Spend** | `$0.00` | `$0/mo` static hosting + OSS tooling only |
+| **Cumulative Revenue** | `$0.00` | Monetization plumbing built in M1–M5; live checkout gated on CP-3 |
+| **Net Cash Balance** | `$0.00` | `Starting ($0) + Revenue ($0) - Spend ($0)` |
+| **Active Product Bets** | 2 (`RedacTrail`, `PipeGuard`) | Unified monorepo (`ZeroEgress DevSec Suite`) |
+
+---
+
+## Chronological Log
+
+### Entry 001 — `2026-11-27T15:41:49Z` — Phase 0: Environment, Repository & Network Audit
+- **Cost / Revenue Delta:** `$0.00` spend / `$0.00` revenue (Balance: `$0.00`).
+- **Verified Environment:**
+  - Isolated Ubuntu 24.04.5 LTS NixOS devbox (`2 vCPU`, `7.8 GiB RAM`, `85 GiB` free disk, private NAT `192.168.0.2/30` — no public ingress; 24/7 URLs require external static/serverless hosting).
+  - Runtimes verified: `node v22.23.5`, `pnpm 12.21.0`, `npm 12.2.2`, `bun 1.2.14`, `Python 3.12.16`, `uv 0.13.9`, `go 1.24.3`, `rustc 1.100.0`, `gh 2.103.3`, `docker 29.10.0`, pre-installed Playwright (`1.65.2`) + Chromium/Firefox/WebKit + Chrome `158.0.8127.36` + live `Xvfb :99`.
+  - Network verified: Outbound HTTPS works to `api.github.com`, `registry.npmjs.org`, and `pypi.org`. Zero third-party deploy CLIs (`wrangler`, `vercel`, `netlify`, `flyctl`) or external cloud credentials exist.
+  - Repository verified: `nguyenthanhthe/survival-venture-01` is **`PRIVATE` on GitHub Free** (`GET /pages` → `404`; `GET /rulesets` → `403` proving Free plan; `actions/permissions` → enabled; `hasSponsorsListing: false`). Local checkout started on stale `chore/env-setup` (`3e0244f`) behind merged `origin/main` (`c22d7ad`) with missing `remote.origin.fetch` refspec in `.git/config`.
+- **Lesson:** Always inspect `.git/config` refspecs and GitHub repo visibility/plan before scripting durability pushes or Pages deploys.
+
+### Entry 002 — `2026-11-27T15:50:00Z` — Hosting ToS Compliance Decision: Dual-Track Architecture
+- **Cost / Revenue Delta:** `$0.00` spend / `$0.00` revenue (Balance: `$0.00`).
+- **Evidence:** Primary-source GitHub Pages Terms explicitly prohibit commercial SaaS / e-commerce storefronts (while permitting OSS showcases, docs, free interactive demos, and Sponsors/donation links). Vercel Hobby also prohibits commercial use; Render Free cut bandwidth to 5 GB/mo in April 2026; Fly.io dropped its free tier for new accounts. Cloudflare Pages Free explicitly permits commercial SaaS at `$0/mo` (no credit card, unlimited static bandwidth, 500 builds/mo).
+- **Decision:** Adopted a **Dual-Track ToS-Compliant Build & Hosting Strategy** controlled by `VITE_DEPLOY_MODE` + `VITE_BASE_PATH`:
+  - **Track A — GitHub Pages (`oss-demo`, `/survival-venture-01/`):** Open-source docs, free client-side tools, and GitHub Sponsors links (zero commercial checkout ToS risk; unlocked by CP-1).
+  - **Track B — Cloudflare Pages Free (`commercial`, `/`):** Full commercial Pro/Team storefront, MoR checkout links, offline license activation, and B2B invoice generator (unlocked by CP-2).
+  - **Track C — GitHub Releases + Reusable GitHub Action:** Standalone bundled ESM CLIs (`redactrail.mjs`, `pipeguard.mjs`), offline static HTML archive, `SHA256SUMS.txt`, and `action.yml`.
+
+### Entry 003 — `2026-11-27T15:52:00Z` — Payment Rail Pivot: Lemon Squeezy Shutdown → Polar.sh / Creem + Offline Crypto Licensing
+- **Cost / Revenue Delta:** `$0.00` spend / `$0.00` revenue (Balance: `$0.00`).
+- **Evidence:** Live check of `https://www.lemonsqueezy.com/` on `2026-11-27` confirmed **Lemon Squeezy closed new store sign-ups on November 16, 2026 and shuts down on March 31, 2027**.
+- **Decision:** Permanently removed Lemon Squeezy from all specs and checkpoints. Selected **Polar.sh** (`$0/mo`, `5% + $0.50`, Merchant of Record handling global VAT/sales tax, built-in license delivery) with **Creem** (`3.9% + $0.40`, MoR) / **Gumroad** fallback + **GitHub Sponsors** (`0%` personal fee) — paired with a zero-network dual-algorithm offline cryptographic license verifier (`@suite/license`: ECDSA P-256 `ZS1.*` universal WebCrypto default + Ed25519 `ZS1E.*` modern compact format). Production signing private keys are strictly kept off-repo; only labeled `dev-test` keypairs are committed for testing/demo previews.
+
+### Entry 004 — `2026-11-27T15:55:00Z` — Phase 1: Product Bet Selection & Portfolio Allocation
+- **Cost / Revenue Delta:** `$0.00` spend / `$0.00` revenue (Balance: `$0.00`).
+- **Weighted Evaluation (7 criteria: Privacy Moat 20%, Algo Depth 15%, WTP/Pro 20%, SEO+GH 15%, 30d Build 15%, $0 Durability 10%, Synergy 5%):**
+  1. **RedacTrail — `4.89 / 5.0` (SELECTED — Primary Flagship):** Zero-upload PII, secret, HAR 1.2 & AI-prompt reversible sanitizer + AES-256-GCM encrypted vault + compliance receipts + CI leak gate (`$29` Indie / `$99` Team).
+  2. **PipeGuard — `4.75 / 5.0` (SELECTED — Complementary Bet):** Client-side GitHub Actions, Dockerfile, Kubernetes & Compose security + Nov 2026 CI cost/rounding auditor with deterministic auto-fix diffs & SARIF (`$39` Indie / `$129` Team; Suite Bundle `$59` / `$149`).
+  3. SchemaGate — `4.19 / 5.0` (DEFERRED — crowded against 450-rule `oasdiff` & 112-rule `MigrationPilot`).
+  4. CloudGuard IAM/FinOps — `3.88 / 5.0` (REJECTED — high AWS pricing/action staleness).
+  5. SBOMForge — `3.80 / 5.0` (DEFERRED — lockfiles lack embedded offline license/CVE feeds).
+  6. OSS / Bug Bounties — `0% core allocation` (late-2026 +388% AI triage surge; Google OSS reward program ended Oct 1, 2026; high payout latency & zero compounding equity).
+- **Decision:** Allocate 100% of Days 1–14 to **RedacTrail + PipeGuard** in one shared monorepo (`ZeroEgress DevSec Suite`: 2× market surface for ~1.35× engineering cost).
+
+### Entry 005 — `2026-11-27T16:32:00Z` — Milestone M1: Git Sync, Monorepo Foundation, Legal Docs & Shared Packages
+- **Cost / Revenue Delta:** `$0.00` spend / `$0.00` revenue (Balance: `$0.00`).
+- **Deliverables Completed:**
+  - Fixed missing `remote.origin.fetch` refspec and synced local `main` cleanly onto `origin/main` (`c22d7ad`), preserving `.agents/environment.json`.
+  - Added `.gitignore` excluding `.agents/teamwork/`, `node_modules/`, `dist/`, `.venv/`, `coverage/`, logs/temp/buildinfo while explicitly preserving `.agents/environment.json`.
+  - Scaffolded `pnpm 12.21.0` monorepo (`pnpm-workspace.yaml`, root `package.json`, `tsconfig.base.json` with TypeScript `5.9.3`, `vitest.config.ts` with Vitest `4.1.12` + Vite `6.4.6` + `@types/node 22.20.7`).
+  - Authored legal/trust docs (`LICENSE`, `PRIVACY.md`, `SECURITY.md`) and initialized venture state (`STATE.json`, `LEDGER.md`, `HUMAN_CHECKPOINTS.md` with CP-1..CP-5).
+  - Implemented and verified shared foundation packages: `@suite/config`, `@suite/license` (ECDSA P-256 + Ed25519 offline verifier), and `@suite/reporters` (SARIF 2.1.0, JUnit XML, Unified Diff, XSS-safe HTML/Print-PDF compliance receipts & B2B invoices).
+- **Next Action:** Build M2 (`@suite/redactrail-core`) and M3 (`@suite/pipeguard-core`) in parallel while E2E Testing Track builds opaque-box Tiers 1–4.

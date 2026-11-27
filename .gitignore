@@ -1,0 +1,29 @@
+# Agent orchestration metadata (keep .agents/environment.json tracked!)
+.agents/teamwork/
+!.agents/environment.json
+
+# Dependencies & caches
+node_modules/
+.venv/
+.vite/
+.pnpm-store/
+
+# Build & test artifacts
+dist/
+coverage/
+*.tsbuildinfo
+playwright-report/
+test-results/
+
+# Logs, temp files & OS cruft
+*.log
+*.tmp
+.DS_Store
+Thumbs.db
+
+# Local env overrides & offline production signing keys (NEVER commit!)
+# Note: bare *.env and *.pem are intentionally NOT ignored so synthetic test fixtures remain trackable.
+.env.local
+.env.*.local
+*.private.jwk.json
+.secrets/

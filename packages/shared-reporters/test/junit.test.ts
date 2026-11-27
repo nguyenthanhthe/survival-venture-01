@@ -1,0 +1,98 @@
+import { execFileSync } from 'node:child_process';
+import { describe, expect, it } from 'vitest';
+import { toJunitXml, type AuditFinding } from '../src/index.js';
+
+function assertStrictXml10Parseable(xml: string): void {
+  execFileSync(
+    'python3',
+    ['-c', 'import sys, xml.etree.ElementTree as ET; ET.fromstring(sys.stdin.read())'],
+    { input: xml, encoding: 'utf-8' },
+  );
+}
+
+describe('@suite/reporters toJunitXml', () => {
+  it('emits valid passing JUnit XML 1.0 when findings is empty', () => {
+    const rtXml = toJunitXml('redactrail', []);
+    expect(rtXml.startsWith('<?xml version="1.0" encoding="UTF-8"?>')).toBe(true);
+    expect(rtXml).toContain('<testsuites name="RedacTrail" tests="1" failures="0" errors="0">');
+    expect(rtXml).toContain('<testsuite name="redactrail" tests="1" failures="0" errors="0" skipped="0">');
+    expect(rtXml).toContain('<testcase classname="redactrail"');
+    expect(rtXml).not.toContain('<failure');
+    assertStrictXml10Parseable(rtXml);
+
+    const pgXml = toJunitXml('pipeguard', []);
+    expect(pgXml).toContain('<testsuites name="PipeGuard" tests="1" failures="0" errors="0">');
+    assertStrictXml10Parseable(pgXml);
+  });
+
+  it('emits exact test/failure counts and rich details for non-empty findings', () => {
+    const findings: AuditFinding[] = [
+      {
+        id: 'PG-DOC-001',
+        tool: 'pipeguard',
+        severity: 'high',
+        category: 'privilege',
+        title: 'Container runs as root',
+        message: 'No non-root USER instruction found in final build stage.',
+        file: 'Dockerfile',
+        line: 14,
+        column: 1,
+        standards: ['CIS-DOCKER-4.1'],
+        remediation: 'Add USER 10001:10001 before CMD/ENTRYPOINT.',
+        maskedExcerpt: 'FROM node:22-alpine',
+      },
+      {
+        id: 'PG-DOC-002',
+        tool: 'pipeguard',
+        severity: 'medium',
+        category: 'supply-chain',
+        title: 'Mutable :latest tag',
+        message: 'Base image uses mutable latest tag.',
+        file: 'Dockerfile',
+        line: 1,
+        column: 6,
+        standards: ['CIS-DOCKER-4.7'],
+        remediation: 'Pin base image by immutable digest.',
+      },
+    ];
+
+    const xml = toJunitXml('pipeguard', findings);
+    expect(xml).toContain('tests="2" failures="2" errors="0"');
+    expect(xml).toContain('type="HIGH:privilege"');
+    expect(xml).toContain('type="MEDIUM:supply-chain"');
+    expect(xml).toContain('Rule: PG-DOC-001');
+    expect(xml).toContain('Standards: CIS-DOCKER-4.1');
+    assertStrictXml10Parseable(xml);
+  });
+
+  it('remains strictly XML 1.0 well-formed on adversarial markup, control chars, lone surrogates, and emoji, with zero secret leaks', () => {
+    const rawAws = ['AKIA', 'IOSFODNN7EXAMPLE'].join('');
+    const rawGh = ['ghp', '1234567890abcdefghijklmnop'].join('_');
+
+    const adversarialFinding: AuditFinding = {
+      id: 'RT-ADV-001',
+      tool: 'redactrail',
+      severity: 'critical',
+      category: 'secret',
+      title: 'Leak <script>alert(1)</script> ]]> "\' & 🔒',
+      message:
+        `Exposed ${rawAws} </failure><testcase/> \u0000\u0007\u000B\u000C\u001F\uFFFE\uFFFF\uD800\uDC00 🔒`,
+      file: 'logs/prod & "qa" <1>.log',
+      line: 3,
+      column: 9,
+      standards: ['SOC2-CC6.1', 'NIST-800-53-SC-28'],
+      remediation: `Rotate ${rawGh} and scrub logs.`,
+      maskedExcerpt: `token=${rawGh} ]]>`,
+    };
+
+    const xml = toJunitXml('redactrail', [adversarialFinding]);
+    assertStrictXml10Parseable(xml);
+
+    expect(xml).not.toContain(rawAws);
+    expect(xml).not.toContain(rawGh);
+    expect(xml).not.toContain('<script>');
+    expect(xml).not.toContain('</failure><testcase/>');
+    expect(xml).not.toContain(']]>');
+    expect(xml).toContain('🔒');
+  });
+});

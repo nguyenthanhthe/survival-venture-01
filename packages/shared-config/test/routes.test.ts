@@ -82,6 +82,12 @@ describe('@suite/config routes & SEO metadata', () => {
       '/pipeguard/k8s-hardening/',
     );
     expect(matchRouteMeta('/survival-venture-01/does-not-exist/')).toBeUndefined();
+    expect(matchRouteMeta('/survival-venture-01/%2e/docs/', '/survival-venture-01/')?.route).toBe(
+      '/docs/',
+    );
+    expect(
+      matchRouteMeta('/survival-venture-01/%2e%2e/evil', '/survival-venture-01/'),
+    ).toBeUndefined();
   });
 
   it('builds clean canonical URLs for every route', () => {

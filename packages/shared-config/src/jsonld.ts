@@ -19,6 +19,9 @@ export interface ParsedOriginBase {
  */
 export function parseOriginAndBase(originBaseUrl: string): ParsedOriginBase {
   const parsed = new URL(originBaseUrl.trim());
+  if ((parsed.protocol !== 'https:' && parsed.protocol !== 'http:') || parsed.origin === 'null') {
+    throw new TypeError(`parseOriginAndBase requires an http(s) URL, received: "${originBaseUrl}"`);
+  }
   return {
     origin: parsed.origin,
     basePath: normalizeBasePath(parsed.pathname),

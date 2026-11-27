@@ -21,6 +21,17 @@ describe('@suite/config JSON-LD builders', () => {
       origin: 'https://zeroegress.pages.dev',
       basePath: '/',
     });
+    expect(parseOriginAndBase('https://nguyenthanhthe.github.io/survival-venture-01/%2e%2e/')).toEqual({
+      origin: 'https://nguyenthanhthe.github.io',
+      basePath: '/',
+    });
+    expect(parseOriginAndBase('http://localhost:4173/survival-venture-01/')).toEqual({
+      origin: 'http://localhost:4173',
+      basePath: '/survival-venture-01/',
+    });
+    expect(() => parseOriginAndBase('javascript:alert(1)')).toThrow(TypeError);
+    expect(() => parseOriginAndBase('file:///etc/passwd')).toThrow(TypeError);
+    expect(() => parseOriginAndBase('data:text/html,hi')).toThrow(TypeError);
   });
 
   it('builds valid SoftwareApplication JSON-LD for all 11 routes in both oss-demo and commercial modes', () => {

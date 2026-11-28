@@ -36,14 +36,14 @@ jobs:
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
+      - name: Build all packages, CLI bundles, and OSS demo site
+        run: pnpm build
+
       - name: Typecheck workspace
         run: pnpm typecheck
 
       - name: Run unit test suite
         run: pnpm test
-
-      - name: Build all packages, CLI bundles, and OSS demo site
-        run: pnpm build
 
       - name: Verify commercial build target
         run: pnpm build:commercial

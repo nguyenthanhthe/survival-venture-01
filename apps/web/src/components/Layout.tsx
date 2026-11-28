@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import {
+  DEFAULT_COMMERCIAL_ORIGIN,
   getCheckoutUrl,
   REPO_URL,
   STRICT_META_CSP,
@@ -411,18 +412,28 @@ export function Layout({
             ) : (
               <div className="text-[11px] text-slate-400 flex flex-wrap items-center justify-between gap-2">
                 <span>Use &ldquo;Load Demo Pro Key&rdquo; to evaluate every Pro workflow offline.</span>
-                <a
-                  href={withBase('/pricing/', basePath)}
-                  onClick={(e) => {
-                    if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
-                    e.preventDefault();
-                    onSetLicenseModalOpen(false);
-                    onNavigate('/pricing/');
-                  }}
-                  className="text-emerald-300 font-semibold hover:underline"
-                >
-                  View Plans →
-                </a>
+                <div className="flex items-center gap-3">
+                  <a
+                    href={withBase('/pricing/', basePath)}
+                    onClick={(e) => {
+                      if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
+                      e.preventDefault();
+                      onSetLicenseModalOpen(false);
+                      onNavigate('/pricing/');
+                    }}
+                    className="text-emerald-300 font-semibold hover:underline"
+                  >
+                    View Plans →
+                  </a>
+                  <a
+                    href={`${DEFAULT_COMMERCIAL_ORIGIN}/pricing/`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="text-cyan-300 font-semibold hover:underline"
+                  >
+                    Commercial Storefront ↗
+                  </a>
+                </div>
               </div>
             )}
           </div>

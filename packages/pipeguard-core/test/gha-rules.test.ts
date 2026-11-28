@@ -393,4 +393,39 @@ jobs:
 `;
     expect(ruleIdsOf(noInstallWf)).not.toContain('PG-GHA-027');
   });
+
+  it('PG-GHA-028: detects unpinned npx -y / uvx / pipx run execution while allowing version-pinned invocations', () => {
+    const unpinnedWf = `on: push
+permissions:
+  contents: read
+concurrency:
+  group: g
+  cancel-in-progress: true
+jobs:
+  lint:
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 10
+    steps:
+      - run: npx -y @modelcontextprotocol/inspector --check
+      - run: uvx ruff check .
+`;
+    const ids = ruleIdsOf(unpinnedWf);
+    expect(ids).toContain('PG-GHA-028');
+
+    const pinnedWf = `on: push
+permissions:
+  contents: read
+concurrency:
+  group: g
+  cancel-in-progress: true
+jobs:
+  lint:
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 10
+    steps:
+      - run: npx -y @modelcontextprotocol/inspector@0.14.2 --check
+      - run: uvx ruff==0.8.4 check .
+`;
+    expect(ruleIdsOf(pinnedWf)).not.toContain('PG-GHA-028');
+  });
 });

@@ -1,6 +1,6 @@
 import type { AuditFinding, ComplianceReceiptInput, Severity } from '@suite/reporters';
 
-export const REDACTRAIL_VERSION = '1.3.0' as const;
+export const REDACTRAIL_VERSION = '1.4.0' as const;
 
 export const INPUT_FORMATS = [
   'har',

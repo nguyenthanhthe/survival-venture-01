@@ -1,28 +1,33 @@
 /**
  * Converts sanitized HAR 1.2 JSON into clean, shell-escaped cURL commands
- * 100% locally in the browser. Skips HTTP/2 pseudo-headers and Content-Length.
+ * 100% locally. Skips HTTP/2 pseudo-headers and hop-by-hop headers.
  */
 
-interface HarHeader {
+interface HarCurlHeader {
   name?: string;
   value?: string;
 }
 
-interface HarRequest {
+interface HarCurlRequest {
   method?: string;
   url?: string;
-  headers?: HarHeader[];
+  headers?: HarCurlHeader[];
   postData?: {
     mimeType?: string;
     text?: string;
   };
 }
 
-interface HarEntry {
-  request?: HarRequest;
+interface HarCurlEntry {
+  request?: HarCurlRequest;
   response?: {
     status?: number;
   };
+}
+
+export interface HarCurlOptions {
+  errorsOnly?: boolean;
+  maxEntries?: number;
 }
 
 function shellQuote(value: string): string {
@@ -33,12 +38,12 @@ const SKIP_HEADERS = new Set(['content-length', 'host', 'connection', 'accept-en
 
 export function buildSanitizedCurlFromHar(
   sanitizedHarJson: string,
-  options?: { errorsOnly?: boolean; maxEntries?: number },
+  options?: HarCurlOptions,
 ): string {
   const maxEntries = options?.maxEntries ?? 10;
-  let parsed: { log?: { entries?: HarEntry[] } };
+  let parsed: { log?: { entries?: HarCurlEntry[] } };
   try {
-    parsed = JSON.parse(sanitizedHarJson) as { log?: { entries?: HarEntry[] } };
+    parsed = JSON.parse(sanitizedHarJson) as { log?: { entries?: HarCurlEntry[] } };
   } catch {
     return '';
   }

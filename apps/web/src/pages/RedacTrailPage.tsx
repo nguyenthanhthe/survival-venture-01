@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   buildComplianceReceipt,
+  buildSanitizedCurlFromHar,
   createZip,
   decryptVault,
   encryptVault,
@@ -26,9 +27,42 @@ import {
 } from '@suite/redactrail-core';
 import { getRouteMeta, type SuiteRoute } from '@suite/config';
 import { downloadBinaryFile, downloadTextFile } from '../lib/download';
-import { buildSanitizedCurlFromHar } from '../lib/harCurl';
 import { hasProAccess, type ActiveLicenseState } from '../lib/licenseStore';
 import { runRtBatchFiles, runRtBatchZip, runRtScan } from '../lib/workerClient';
+
+function buildSyntheticMcpConfigSample(): string {
+  const braveKey = ['BSA', '9xK4mP2v', 'Q7wR8nL3', 'zB6cF5hJ', '1tY0sD4g'].join('');
+  const firecrawlKey = ['fc', '-', '9f8e7d6c', '5b4a3928', '1706f5e4', 'd3c2b1a0'].join('');
+  const ghPat = ['ghp', '_', '9kR4mN2v', 'X7qW8pL3', 'zJ6cF5hB', '1tY0dS8uA4eG'].join('');
+  const pgUri = ['postgresql://', 'mcp_ro', ':', 'P9xM4kR7vQ2nW8zL', '@db.internal.example:5432/prod'].join('');
+  return JSON.stringify(
+    {
+      mcpServers: {
+        'brave-search': {
+          command: 'npx',
+          args: ['-y', '@modelcontextprotocol/server-brave-search@0.6.2'],
+          env: { BRAVE_API_KEY: braveKey },
+        },
+        firecrawl: {
+          command: 'npx',
+          args: ['-y', 'firecrawl-mcp@1.4.0'],
+          env: { FIRECRAWL_API_KEY: firecrawlKey },
+        },
+        github: {
+          command: 'npx',
+          args: ['-y', '@modelcontextprotocol/server-github@2026.1.0'],
+          env: { GITHUB_PERSONAL_ACCESS_TOKEN: ghPat },
+        },
+        postgres: {
+          command: 'npx',
+          args: ['-y', '@modelcontextprotocol/server-postgres@0.6.2', pgUri],
+        },
+      },
+    },
+    null,
+    2,
+  );
+}
 
 export interface RedacTrailPageProps {
   route: SuiteRoute;
@@ -59,7 +93,7 @@ const ROUTE_HEADERS: Partial<Record<SuiteRoute, { title: string; subtitle: strin
   },
   '/redactrail/log-env-scrubber/': {
     title: 'Zero-Upload Log, JSON, CSV, SQL & .env Secret Scrubber',
-    subtitle: '102 secret rules across 94+ providers, Luhn/Mod-97 checksum PII validators, and Shannon entropy heuristics.',
+    subtitle: '112 secret rules across 104+ providers, Luhn/Mod-97 checksum PII validators, and Shannon entropy heuristics.',
   },
 };
 
@@ -631,6 +665,23 @@ export function RedacTrailPage({ route, license, onRequirePro }: RedacTrailPageP
             className="px-2.5 py-1.5 rounded-md bg-slate-800 hover:bg-slate-700 text-xs text-emerald-200 border border-slate-700 cursor-pointer"
           >
             Prod .env
+          </button>
+          <button
+            type="button"
+            data-testid="rt-sample-mcp"
+            onClick={() => {
+              setBatchSource(null);
+              setBatchResult(null);
+              setDisabledFindingIds([]);
+              setActiveSampleId(undefined);
+              setFormatOption('json');
+              setFileName('claude_desktop_config.json');
+              setInputText(buildSyntheticMcpConfigSample());
+              setStatusNotice('Loaded synthetic MCP server config (claude_desktop_config.json) 100% locally.');
+            }}
+            className="px-2.5 py-1.5 rounded-md bg-slate-800 hover:bg-slate-700 text-xs text-cyan-200 border border-cyan-700/60 cursor-pointer"
+          >
+            MCP Config (mcp.json)
           </button>
         </div>
 

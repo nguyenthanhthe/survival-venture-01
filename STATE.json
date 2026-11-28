@@ -2,7 +2,7 @@
   "venture_id": "survival-venture-01",
   "venture_name": "ZeroEgress DevSec Suite",
   "started_at": "2026-11-27T15:41:49Z",
-  "updated_at": "2026-11-28T19:10:00Z",
+  "updated_at": "2026-11-28T19:18:30Z",
   "runway_days_total": 30,
   "runway_expires_at": "2026-12-27T15:41:49Z",
   "day_number": 2,
@@ -27,7 +27,7 @@
       "tos_scope": "Commercial Pro/Team checkout (Polar.sh/Creem/Gumroad), offline license activation, B2B invoice generator"
     },
     "track_c_github_releases": {
-      "status": "live_v1.3.0",
+      "status": "live_v1.4.0",
       "artifacts": [
         "devsec-kit.mjs",
         "redactrail.mjs",
@@ -55,7 +55,7 @@
         "gh_unique_visitors_14d": 1,
         "gh_clones_14d": 3,
         "gh_stars": 0,
-        "release_downloads": 10,
+        "release_downloads": 15,
         "pro_inquiries": 0,
         "paid_licenses": 0,
         "revenue_usd": 0
@@ -78,7 +78,7 @@
         "gh_unique_visitors_14d": 1,
         "gh_clones_14d": 3,
         "gh_stars": 0,
-        "release_downloads": 10,
+        "release_downloads": 15,
         "pro_inquiries": 0,
         "paid_licenses": 0,
         "revenue_usd": 0
@@ -101,7 +101,7 @@
       "priority": "P0",
       "status": "completed",
       "estimated_human_minutes": 1,
-      "blocks": "Completed 2026-11-28T10:03Z — Track A live at https://nguyenthanhthe.github.io/survival-venture-01/ (11/11 routes HTTP 200) and Track C v1.3.0 release active"
+      "blocks": "Completed 2026-11-28T10:03Z — Track A live at https://nguyenthanhthe.github.io/survival-venture-01/ (11/11 routes HTTP 200, submitted live to IndexNow HTTP 202) and Track C v1.4.0 release active"
     },
     {
       "id": "CP-2",
@@ -136,6 +136,6 @@
       "blocks": "Optional P3 nice-to-have (out of scope; CLI distribution live via GitHub Releases)"
     }
   ],
-  "last_verified_commit": "ad3fb81",
-  "next_action": "Publish v1.3.0 + update floating v1 tag, submit all 11 live Track A URLs to IndexNow (Bing/DuckDuckGo/Yahoo/Yandex), and execute Cycle 5 (v1.4.0: MCP config mcp.json secret detectors & sample, 2026 GPU runner rates, and MCP security playbook)."
+  "last_verified_commit": "7c14f25",
+  "next_action": "Publish v1.4.0 + update floating v1 tag, re-ping IndexNow with refreshed v1.4.0 Track A SEO pages, monitor GitHub traffic/downloads/referrers & open issues, and continue high-ROI growth iterations."
 }

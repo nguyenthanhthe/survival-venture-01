@@ -113,12 +113,22 @@ const PROVIDER_FIXTURES: ReadonlyArray<{ ruleId: string; input: string }> = [
   { ruleId: 'RT-SEC-WANDB-KEY', input: ['WANDB', '_API_KEY=', 'a1b2c3d4', 'e5f60718', '293a4b5c', '6d7e8f90', '1a2b3c4d'].join('') },
   { ruleId: 'RT-SEC-UPSTASH-TOKEN', input: ['UPSTASH', '_REDIS_REST_TOKEN=', 'AXmK4nP9', 'vQ2wR8xL', '3zB6cF5h', 'J1tY0sD4', 'gH8jK2mN6pQ=='].join('') },
   { ruleId: 'RT-SEC-GUMROAD-TOKEN', input: ['GUMROAD', '_ACCESS_TOKEN=', '9kM4nP7v', 'Q2wR8xL3', 'zB6cF5hJ', '1tY0sD4gH8jK'].join('') },
+  { ruleId: 'RT-SEC-FIRECRAWL-KEY', input: ['fc', '-', '9f8e7d6c', '5b4a3928', '1706f5e4', 'd3c2b1a0'].join('') },
+  { ruleId: 'RT-SEC-BRAVE-SEARCH-KEY', input: ['BSA', '9xK4mP2v', 'Q7wR8nL3', 'zB6cF5hJ', '1tY0sD4g'].join('') },
+  { ruleId: 'RT-SEC-E2B-KEY', input: ['e2b', '_', 'a1b2c3d4', 'e5f60718', '293a4b5c', '6d7e8f90', '1a2b3c4d'].join('') },
+  { ruleId: 'RT-SEC-BROWSERBASE-KEY', input: ['bb', '_live_', '7kM4nP9v', 'Q2wR8xL3', 'zB6cF5hJ', '1tY0sD4g'].join('') },
+  { ruleId: 'RT-SEC-XAI-KEY', input: ['xai', '-', '8rK2mN5v', 'X9qW3pL7', 'zJ4cF6hB', '1tY0dS2u', 'A8eG5wQ3', 'nM9kP2rV'].join('') },
+  { ruleId: 'RT-SEC-POLAR-TOKEN', input: ['polar', '_oat_', '9kM4nP7v', 'Q2wR8xL3', 'zB6cF5hJ', '1tY0sD4g', 'H8jK2mN6'].join('') },
+  { ruleId: 'RT-SEC-EXA-KEY', input: ['EXA', '_API_KEY=', '12345678', '-', '9abc', '-', '4def', '-', '8123', '-', 'abcdef012345'].join('') },
+  { ruleId: 'RT-SEC-COHERE-KEY', input: ['COHERE', '_API_KEY=', '7kM4nP9v', 'Q2wR8xL3', 'zB6cF5hJ', '1tY0sD4g', 'H8jK2mN6'].join('') },
+  { ruleId: 'RT-SEC-MODAL-SECRET', input: ['MODAL', '_TOKEN_SECRET=', 'as', '-', '9xK4mP2v', 'Q7wR8nL3', 'zB6cF5hJ'].join('') },
+  { ruleId: 'RT-SEC-TURSO-TOKEN', input: ['TURSO', '_AUTH_TOKEN=', '9kM4nP7v', 'Q2wR8xL3', 'zB6cF5hJ', '1tY0sD4g', 'H8jK2mN6pQ9r'].join('') },
 ];
 
-describe('RT-04: 55+ Provider Secret Fingerprinter, Private Keys, DB URIs & JWT Decoder', () => {
-  it('registers >= 90 distinct providers and >= 100 provider secret rules', () => {
-    expect(SECRET_PROVIDER_COUNT).toBeGreaterThanOrEqual(90);
-    expect(SECRET_DETECTOR_RULES.length).toBeGreaterThanOrEqual(100);
+describe('RT-04: 112 Provider Secret Fingerprinter, Private Keys, DB URIs & JWT Decoder', () => {
+  it('registers >= 100 distinct providers and >= 112 provider secret rules', () => {
+    expect(SECRET_PROVIDER_COUNT).toBeGreaterThanOrEqual(100);
+    expect(SECRET_DETECTOR_RULES.length).toBeGreaterThanOrEqual(112);
     expect(PROVIDER_FIXTURES.length).toBe(SECRET_DETECTOR_RULES.length);
   });
 

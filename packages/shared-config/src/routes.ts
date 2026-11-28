@@ -67,7 +67,7 @@ export const ROUTE_SEO_META: Readonly<Record<SuiteRoute, RouteSeoMeta>> = Object
       Object.freeze({
         question: 'What is the difference between RedacTrail and PipeGuard?',
         answer:
-          'RedacTrail detects and redacts PII, 102 secret rules across 94+ providers, HAR cookies/headers/bodies, and AI prompt entities with reversible local tokenization, whereas PipeGuard statically audits GitHub Actions workflows, Dockerfiles, Kubernetes manifests, and Docker Compose files for security risks and 2026 CI runner cost waste.',
+          'RedacTrail detects and redacts PII, 112 secret rules across 104+ providers, HAR cookies/headers/bodies, and AI prompt entities with reversible local tokenization, whereas PipeGuard statically audits GitHub Actions workflows, Dockerfiles, Kubernetes manifests, and Docker Compose files for security risks and 2026 CI runner cost waste.',
       }),
       Object.freeze({
         question: 'How does offline perpetual licensing work without phone-home API calls?',
@@ -82,7 +82,7 @@ export const ROUTE_SEO_META: Readonly<Record<SuiteRoute, RouteSeoMeta>> = Object
     tool: 'redactrail',
     title: 'RedacTrail — Zero-Upload PII, Secret & Trace Sanitizer',
     description:
-      'Detect and sanitize PII, 102 secret rules across 94+ providers, HAR traces, JSON, CSV, SQL, logs, and .env files 100% client-side with reversible AI tokens and compliance receipts.',
+      'Detect and sanitize PII, 112 secret rules across 104+ providers, HAR traces, JSON, CSV, SQL, logs, and .env files 100% client-side with reversible AI tokens and compliance receipts.',
     h1: 'RedacTrail: Browser-Local PII, Secret & Log Sanitizer',
     ogTitle: 'RedacTrail — 100% Client-Side PII & Secret Sanitizer',
     ogDescription:
@@ -210,7 +210,7 @@ export const ROUTE_SEO_META: Readonly<Record<SuiteRoute, RouteSeoMeta>> = Object
     h1: 'Zero-Upload Log, JSON, CSV, SQL & .env Secret Scrubber',
     ogTitle: 'Client-Side Log, JSON & .env Secret Scrubber — RedacTrail',
     ogDescription:
-      'Combine 102 secret rules across 94+ providers, checksum-verified PII detectors, and Shannon entropy heuristics without sending production logs off-device.',
+      'Combine 112 secret rules across 104+ providers, checksum-verified PII detectors, and Shannon entropy heuristics without sending production logs off-device.',
     ogImagePath: '/og/redactrail.svg',
     softwareCategory: 'SecurityApplication',
     defaultPreset: 'env-prod',
@@ -225,7 +225,7 @@ export const ROUTE_SEO_META: Readonly<Record<SuiteRoute, RouteSeoMeta>> = Object
       Object.freeze({
         question: 'How does RedacTrail avoid false positives on numbers and IDs?',
         answer:
-          'PII detectors validate mathematical checksums including Luhn for credit cards, ISO 7064 Mod-97 for IBANs, and valid US SSN area/group/serial rules, while the secret engine pairs 102 secret rules across 94+ providers with contextual key-name boosting and placeholder suppression.',
+          'PII detectors validate mathematical checksums including Luhn for credit cards, ISO 7064 Mod-97 for IBANs, and valid US SSN area/group/serial rules, while the secret engine pairs 112 secret rules across 104+ providers with contextual key-name boosting and placeholder suppression.',
       }),
       Object.freeze({
         question: 'Will scrubbing a .env, JSON, or CSV file corrupt comments or column counts?',

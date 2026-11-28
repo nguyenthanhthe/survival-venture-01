@@ -25,6 +25,8 @@ export {
   isHarErrorStatus,
   DEFAULT_HAR_SANITIZE_OPTIONS,
 } from './formats/index.js';
+export { buildSanitizedCurlFromHar } from './har/curl.js';
+export type { HarCurlOptions } from './har/curl.js';
 
 // RT-03, RT-04, RT-05: Validators, Secret Catalog & Entropy Helpers
 export {

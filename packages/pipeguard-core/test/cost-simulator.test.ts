@@ -18,6 +18,7 @@ describe('PG-03: 2026 GitHub Actions Cost & Whole-Minute Rounding Simulator', ()
     expect(resolveRunnerRate('macos-15-xlarge').ratePerMinuteUsd).toBe(0.124);
     expect(resolveRunnerRate('ubuntu-24.04-8-cores').ratePerMinuteUsd).toBe(0.024);
     expect(resolveRunnerRate('ubuntu-24.04-arm-8-cores').ratePerMinuteUsd).toBe(0.02);
+    expect(resolveRunnerRate('ubuntu-24.04-gpu-t4').ratePerMinuteUsd).toBe(0.052);
     expect(resolveRunnerRate('windows-2025-4-cores').ratePerMinuteUsd).toBe(0.02);
     expect(resolveRunnerRate(['self-hosted', 'linux', 'x64']).ratePerMinuteUsd).toBe(0);
     expect(resolveRunnerRate(['self-hosted', 'linux', 'x64']).isSelfHosted).toBe(true);

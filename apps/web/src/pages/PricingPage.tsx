@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import {
   buildInvoiceDefaults,
+  DEFAULT_COMMERCIAL_ORIGIN,
   FREE_TIER_SPEC,
   getCheckoutUrl,
   PRICING_COMPARISON_ROWS,
@@ -101,18 +102,28 @@ export function PricingPage({ commerce, onOpenLicenseModal }: PricingPageProps) 
             </a>
           </div>
         ) : (
-          <div className="rounded-lg border border-emerald-700/50 bg-emerald-950/40 p-3 text-xs text-emerald-200">
-            <strong>OSS Demo Track (GitHub Pages):</strong> This deployment hosts open-source tools,
-            interactive Demo Pro preview, and{' '}
+          <div className="rounded-lg border border-emerald-700/50 bg-emerald-950/40 p-3.5 text-xs text-emerald-200 flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <strong>OSS Demo Track (GitHub Pages):</strong> This deployment hosts open-source tools,
+              interactive Demo Pro preview, and{' '}
+              <a
+                href={commerce.sponsorsUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="underline font-semibold"
+              >
+                GitHub Sponsors
+              </a>
+              . Commercial licensing runs exclusively on our Cloudflare Pages storefront.
+            </div>
             <a
-              href={commerce.sponsorsUrl}
+              href={`${DEFAULT_COMMERCIAL_ORIGIN}/pricing/`}
               target="_blank"
               rel="noopener noreferrer"
-              className="underline font-semibold"
+              className="px-3 py-1.5 rounded-md border border-cyan-500/60 bg-cyan-950/70 hover:bg-cyan-900/80 text-cyan-200 font-semibold whitespace-nowrap"
             >
-              GitHub Sponsors
+              Open Commercial Storefront ↗
             </a>
-            . Commercial checkout runs exclusively on our Cloudflare Pages storefront.
           </div>
         )}
       </section>

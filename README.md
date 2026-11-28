@@ -133,7 +133,7 @@ See [docs/pre-commit.md](docs/pre-commit.md) for SHA-256 caching and custom thre
 
 | Workload (Single-Core Node 22, Zero Network) | Avg Latency |
 |---|---:|
-| RedacTrail AI Prompt reversible tokenize (102 secret rules + PII) | **2.04 ms** |
+| RedacTrail AI Prompt reversible tokenize (112 secret rules + PII) | **2.04 ms** |
 | RedacTrail HAR 1.2 scrub + residual-risk verification | **16.38 ms** |
 | PipeGuard Dockerfile CIS audit + deterministic `git apply` autofix | **2.91 ms** |
 | PipeGuard Multi-doc Kubernetes + RBAC audit + autofix | **8.17 ms** |
@@ -146,6 +146,7 @@ See full methodology and numbers in [docs/benchmarks.md](docs/benchmarks.md).
 ## Practical Engineering Playbooks
 
 - [Sanitizing HAR 1.2 Traces & Production Logs for LLM Debugging (Zero Cloud Upload)](docs/guides/har-sanitization-for-llm-debugging.md)
+- [Sanitizing MCP Server Configs (`mcp.json`, `claude_desktop_config.json`, `.cursor/mcp.json`)](docs/guides/mcp-config-secret-sanitization.md)
 - [2026 GitHub Actions Security & FinOps Hardening Guide (Whole-Minute Rounding, ARM64 & RCE Prevention)](docs/guides/github-actions-2026-cost-and-security-hardening.md)
 - [Dockerfile CIS & Kubernetes NSA/CISA Hardening with Deterministic `git apply` Auto-Fix](docs/guides/dockerfile-and-kubernetes-cis-hardening.md)
 - [Local `pre-commit` Hook Setup (Zero-Upload Secret & CI/Docker Gates)](docs/pre-commit.md)

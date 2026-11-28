@@ -1298,6 +1298,41 @@ export function analyzeGitHubActions(
             }),
           );
         }
+
+        // PG-GHA-028: Unpinned remote package execution via npx -y / uvx / pipx run
+        const unpinnedExecRe =
+          /\b(?:npx\s+(?:-[a-zA-Z]*y[a-zA-Z]*|--yes)\s+(?:--package[=\s]+)?|uvx\s+(?:--from\s+)?|pipx\s+run\s+)([@a-zA-Z0-9._/=-]+)/g;
+        let execMatch: RegExpExecArray | null;
+        while ((execMatch = unpinnedExecRe.exec(stepRun)) !== null) {
+          const pkgToken = execMatch[1] ?? '';
+          if (!pkgToken || pkgToken.startsWith('-') || pkgToken.startsWith('$')) continue;
+          const isVersionPinned =
+            /@\d+\.\d+/.test(pkgToken) || /==\d+\.\d+/.test(pkgToken) || /@[0-9a-f]{40}\b/i.test(pkgToken);
+          if (isVersionPinned) continue;
+          findings.push(
+            createFinding({
+              id: 'PG-GHA-028',
+              severity: 'high',
+              category: 'security',
+              title: 'Unpinned Ephemeral Package Execution (npx -y / uvx / pipx)',
+              message: `Step executes unpinned remote package "${pkgToken}" via \`${execMatch[0].trim()}\` in job "${jobId}", creating a CI supply-chain RCE vector if upstream publishes a malicious version.`,
+              file,
+              location: locateSubstringInScalar(
+                stepRunScalar,
+                execMatch.index,
+                execMatch[0].length,
+                parsed.lineCounter,
+                parsed.source,
+              ),
+              standards: ['OWASP-CICD-8', 'OWASP-CICD-9'],
+              remediation:
+                'Pin ephemeral CLI tools to an exact immutable version (e.g., `npx -y pkg@1.2.3` or `uvx tool==1.2.3`) or install from your committed lockfile.',
+              fixable: false,
+              maskedExcerpt: execMatch[0].trim(),
+            }),
+          );
+          break;
+        }
       }
     }
 

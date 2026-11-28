@@ -20,6 +20,7 @@ export const GHA_RUNNER_RATES_2026 = Object.freeze({
   macosLarge: 0.124,
   ubuntuX64Per4Cores: 0.012,
   ubuntuArm64Per4Cores: 0.01,
+  ubuntuGpu4Core: 0.052,
   windowsX64Per4Cores: 0.02,
   selfHosted: 0,
   unknownFallback: 0.006,
@@ -183,7 +184,22 @@ export function resolveRunnerRate(labelsInput: string | readonly string[]): Runn
     };
   }
 
-  // 4. Ubuntu / Linux runners
+  // 4. Ubuntu / Linux runners (check GPU runners before CPU-only larger runners)
+  const isGpu = lowerLabels.some(
+    (l) => l.includes('gpu') || l.includes('nvidia') || /(?:^|[-_])t4(?:$|[-_])/.test(l),
+  );
+  if (isGpu) {
+    return {
+      matchedPattern: 'ubuntu-gpu-4-core',
+      os: 'linux',
+      arch: 'x64',
+      vcpu: 4,
+      ratePerMinuteUsd: GHA_RUNNER_RATES_2026.ubuntuGpu4Core,
+      isSelfHosted: false,
+      isEstimatedFallback: false,
+    };
+  }
+
   const linuxLabel = lowerLabels.find(
     (l) => l.startsWith('ubuntu-') || l === 'ubuntu' || l.startsWith('linux-') || l === 'linux',
   );

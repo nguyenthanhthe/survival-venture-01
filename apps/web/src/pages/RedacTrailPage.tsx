@@ -27,7 +27,7 @@ import {
 import { getRouteMeta, type SuiteRoute } from '@suite/config';
 import { downloadBinaryFile, downloadTextFile } from '../lib/download';
 import { hasProAccess, type ActiveLicenseState } from '../lib/licenseStore';
-import { runRtBatchFiles, runRtBatchZip, runRtScan, warmWorker } from '../lib/workerClient';
+import { runRtBatchFiles, runRtBatchZip, runRtScan } from '../lib/workerClient';
 
 export interface RedacTrailPageProps {
   route: SuiteRoute;
@@ -102,11 +102,6 @@ export function RedacTrailPage({ route, license, onRequirePro }: RedacTrailPageP
   const reqSeqRef = useRef(0);
   const batchSeqRef = useRef(0);
   const initializedHashRef = useRef(false);
-
-  // Pre-warm worker script while online so offline mode has a live worker ready
-  useEffect(() => {
-    warmWorker();
-  }, []);
 
   // Hydrate safe hash presets on initial mount
   useEffect(() => {

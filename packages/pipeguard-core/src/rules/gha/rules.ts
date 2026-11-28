@@ -822,6 +822,13 @@ export function analyzeGitHubActions(
     // -----------------------------------------------------------------------
     // Per-Step Rules
     // -----------------------------------------------------------------------
+    let jobHasActionsCache = false;
+    let jobHasPackageInstall = false;
+    const uncachedSetupSteps: Array<{
+      uses: string;
+      posNode: Parameters<typeof getNodeLocation>[0];
+    }> = [];
+
     for (const stepNode of stepNodes) {
       const stepMap = asYamlMap(stepNode, doc);
       if (!stepMap) continue;
@@ -1033,12 +1040,58 @@ export function analyzeGitHubActions(
             );
           }
         }
+
+        // PG-GHA-026: Deprecated legacy v1/v2/v3 first-party Node 16/20 action major tags
+        if (
+          /^actions\/(?:checkout|setup-node|setup-python|setup-go|setup-java|upload-artifact|download-artifact|cache)@v[123](?:\.|$)/.test(
+            usesLower,
+          )
+        ) {
+          findings.push(
+            createFinding({
+              id: 'PG-GHA-026',
+              severity: 'medium',
+              category: 'reliability',
+              title: 'Deprecated Legacy GitHub Action Major Version (Node 16/20)',
+              message: `Step uses legacy action tag "${stepUses}" targeting deprecated Node 16/20 runtimes in job "${jobId}".`,
+              file,
+              location: getNodeLocation(stepUsesEntry.posNode, parsed.lineCounter, parsed.source),
+              standards: ['OWASP-CICD-9'],
+              remediation:
+                'Upgrade to the latest Node 24-compatible major release and pin to an immutable 40-character commit SHA.',
+              fixable: false,
+              maskedExcerpt: `uses: ${stepUses}`,
+            }),
+          );
+        }
+
+        // PG-GHA-027 tracking: actions/cache or setup-* with/without dependency caching
+        if (/^actions\/cache(?:\/|$|@)/.test(usesLower)) {
+          jobHasActionsCache = true;
+        } else if (/^actions\/setup-(?:node|python|go|java)(?:@|$)/.test(usesLower)) {
+          const cacheEntry = stepWithMap ? getMapEntry(stepWithMap, 'cache', doc) : undefined;
+          const cacheVal = cacheEntry ? getScalarString(cacheEntry.valueNode, doc)?.trim() : undefined;
+          const cacheBool = cacheEntry ? getScalarBool(cacheEntry.valueNode, doc) : undefined;
+          const hasCacheConfigured =
+            (cacheVal !== undefined && cacheVal.length > 0 && cacheVal.toLowerCase() !== 'false') ||
+            cacheBool === true;
+          if (!hasCacheConfigured) {
+            uncachedSetupSteps.push({ uses: stepUses, posNode: stepUsesEntry.posNode });
+          }
+        }
       }
 
       // ---------------------------------------------------------------------
       // Shell `run:` checks: PG-GHA-002, 009, 010, 014, 015, 022
       // ---------------------------------------------------------------------
       if (stepRunScalar && stepRun !== undefined && stepRun.length > 0) {
+        if (
+          /\b(?:npm\s+(?:ci|install)|pnpm\s+install|yarn(?:\s+install)?|pip3?\s+install|poetry\s+install|uv\s+sync|go\s+mod\s+download|mvn\s+|gradle\s+|\.\/gradlew\b)/i.test(
+            stepRun,
+          )
+        ) {
+          jobHasPackageInstall = true;
+        }
         // PG-GHA-002: Untrusted ${{ ... }} expression injection in run:
         const untrustedRunExprs = findUntrustedExpressions(stepRun, { includeInputs: false });
         for (const match of untrustedRunExprs) {
@@ -1270,6 +1323,28 @@ export function analyzeGitHubActions(
           maskedExcerpt: `workflow_run job: ${jobId}`,
         }),
       );
+    }
+
+    // PG-GHA-027: Missing dependency cache on setup-node/python/go/java in package-installing jobs
+    if (jobHasPackageInstall && !jobHasActionsCache && uncachedSetupSteps.length > 0) {
+      for (const setup of uncachedSetupSteps) {
+        findings.push(
+          createFinding({
+            id: 'PG-GHA-027',
+            severity: 'low',
+            category: 'cost',
+            title: 'Missing Dependency Cache on Package-Installing Job',
+            message: `Job "${jobId}" installs packages without configuring \`with.cache\` on "${setup.uses}" or \`actions/cache\`, increasing CI duration and whole-minute runner billing.`,
+            file,
+            location: getNodeLocation(setup.posNode, parsed.lineCounter, parsed.source),
+            standards: ['FINOPS-GHA-COST'],
+            remediation:
+              'Enable built-in dependency caching (e.g., `cache: "npm"`, `cache: "pnpm"`, `cache: "pip"`, or `actions/cache`) to cut repeat install time and reduce whole-minute runner rounding waste.',
+            fixable: false,
+            maskedExcerpt: `uses: ${setup.uses}`,
+          }),
+        );
+      }
     }
   }
 

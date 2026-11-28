@@ -101,12 +101,24 @@ const PROVIDER_FIXTURES: ReadonlyArray<{ ruleId: string; input: string }> = [
   { ruleId: 'RT-SEC-CLOUDINARY-URL', input: 'cloudinary://123456789012345:SyntheticCloudSecret00001@demo-cloud' },
   { ruleId: 'RT-SEC-SNYK-TOKEN', input: 'SNYK_TOKEN=12345678-1234-5678-9abc-def012345678' },
   { ruleId: 'RT-SEC-AGE-SECRET-KEY', input: ['AGE-SECRET-KEY-1', 'QPZRY9X8GF2TVDW0S3JN54KHCE6MUA7LQPZRY9X8GF2TVDW0S3JN54KHCE'].join('') },
+  { ruleId: 'RT-SEC-TAVILY-KEY', input: ['tvly', '-dev-', '9xK4mP2v', 'Q7wR8nL3', 'zB6cF5hJ', '1tY0'].join('') },
+  { ruleId: 'RT-SEC-LANGSMITH-KEY', input: ['lsv2', '_pt_', 'a1b2c3d4', 'e5f60718', '293a4b5c', '6d7e8f90', '_1a2b3c4d5e'].join('') },
+  { ruleId: 'RT-SEC-PINECONE-KEY', input: ['pcsk', '_', '4mN8qR2v', 'X7kP9wL3', 'zB6cF5hJ', '1tY0sD4g', 'H8jK2mN6pQ9r'].join('') },
+  { ruleId: 'RT-SEC-TOGETHER-KEY', input: ['tgp', '_v1_', '8mK3nP5v', 'R7xW2qL9', 'zB4cF6hJ', '1tY0sD3gH7jK'].join('') },
+  { ruleId: 'RT-SEC-ELEVENLABS-KEY', input: ['sk', '_', '9f8e7d6c5b4a', '39281706f5e4', 'd3c2b1a09f8e', '7d6c5b4a3928'].join('') },
+  { ruleId: 'RT-SEC-CREEM-KEY', input: ['creem', '_test_', '7kM4nP9v', 'Q2wR8xL3', 'zB6cF5hJ', '1tY0'].join('') },
+  { ruleId: 'RT-SEC-CLOUDFLARE-API-TOKEN', input: ['CLOUDFLARE', '_API_TOKEN=', '9kM4nP7v', 'Q2wR8xL3', 'zB6cF5hJ', '1tY0sD4g', 'H8jK2mN6'].join('') },
+  { ruleId: 'RT-SEC-DEEPSEEK-KEY', input: ['DEEPSEEK', '_API_KEY=', 'sk', '-', '9f8e7d6c', '5b4a3928', '1706f5e4', 'd3c2b1a0'].join('') },
+  { ruleId: 'RT-SEC-MISTRAL-KEY', input: ['MISTRAL', '_API_KEY=', '7kM4nP9v', 'Q2wR8xL3', 'zB6cF5hJ', '1tY0sD4g'].join('') },
+  { ruleId: 'RT-SEC-WANDB-KEY', input: ['WANDB', '_API_KEY=', 'a1b2c3d4', 'e5f60718', '293a4b5c', '6d7e8f90', '1a2b3c4d'].join('') },
+  { ruleId: 'RT-SEC-UPSTASH-TOKEN', input: ['UPSTASH', '_REDIS_REST_TOKEN=', 'AXmK4nP9', 'vQ2wR8xL', '3zB6cF5h', 'J1tY0sD4', 'gH8jK2mN6pQ=='].join('') },
+  { ruleId: 'RT-SEC-GUMROAD-TOKEN', input: ['GUMROAD', '_ACCESS_TOKEN=', '9kM4nP7v', 'Q2wR8xL3', 'zB6cF5hJ', '1tY0sD4gH8jK'].join('') },
 ];
 
 describe('RT-04: 55+ Provider Secret Fingerprinter, Private Keys, DB URIs & JWT Decoder', () => {
-  it('registers >= 55 distinct providers and >= 90 provider secret rules', () => {
-    expect(SECRET_PROVIDER_COUNT).toBeGreaterThanOrEqual(55);
-    expect(SECRET_DETECTOR_RULES.length).toBeGreaterThanOrEqual(90);
+  it('registers >= 90 distinct providers and >= 100 provider secret rules', () => {
+    expect(SECRET_PROVIDER_COUNT).toBeGreaterThanOrEqual(90);
+    expect(SECRET_DETECTOR_RULES.length).toBeGreaterThanOrEqual(100);
     expect(PROVIDER_FIXTURES.length).toBe(SECRET_DETECTOR_RULES.length);
   });
 

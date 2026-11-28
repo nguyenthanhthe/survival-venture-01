@@ -817,6 +817,141 @@ export const SECRET_RULE_DEFINITIONS: readonly SecretRuleDefinition[] = Object.f
     standards: STD_CRYPTO_KEY,
     pattern: /\bAGE-SECRET-KEY-1[QPZRY9X8GF2TVDW0S3JN54KHCE6MUA7L]{58}\b/g,
   }),
+
+  // --- 2026 AI Agents, Vector/ML, Serverless & Payment Providers (v1.1.0) ---
+  makeRule({
+    id: 'RT-SEC-TAVILY-KEY',
+    provider: 'Tavily',
+    type: 'TAVILY_API_KEY',
+    title: 'Tavily AI Search API Key',
+    severity: 'high',
+    pattern: /\btvly-(?:dev-|prod-)?[A-Za-z0-9_-]{24,64}(?![A-Za-z0-9_-])/g,
+    validate: notMasked,
+  }),
+  makeRule({
+    id: 'RT-SEC-LANGSMITH-KEY',
+    provider: 'LangSmith',
+    type: 'LANGSMITH_API_KEY',
+    title: 'LangSmith / LangChain API Key',
+    severity: 'high',
+    pattern: /\blsv2_(?:pt|sk)_[0-9a-f]{32}_[0-9a-f]{10}(?![0-9a-f])/gi,
+    validate: notMasked,
+  }),
+  makeRule({
+    id: 'RT-SEC-PINECONE-KEY',
+    provider: 'Pinecone',
+    type: 'PINECONE_API_KEY',
+    title: 'Pinecone Vector DB API Key',
+    severity: 'high',
+    pattern: /\bpcsk_[A-Za-z0-9_-]{40,80}(?![A-Za-z0-9_-])/g,
+    validate: notMasked,
+  }),
+  makeRule({
+    id: 'RT-SEC-TOGETHER-KEY',
+    provider: 'Together AI',
+    type: 'TOGETHER_API_KEY',
+    title: 'Together AI API Key',
+    severity: 'high',
+    pattern: /\btgp_v1_[A-Za-z0-9_-]{32,80}(?![A-Za-z0-9_-])/g,
+    validate: notMasked,
+  }),
+  makeRule({
+    id: 'RT-SEC-ELEVENLABS-KEY',
+    provider: 'ElevenLabs',
+    type: 'ELEVENLABS_API_KEY',
+    title: 'ElevenLabs Voice AI API Key',
+    severity: 'high',
+    pattern: /\bsk_[0-9a-f]{48}(?![0-9a-f])/g,
+    validate: hasHexMix,
+  }),
+  makeRule({
+    id: 'RT-SEC-CREEM-KEY',
+    provider: 'Creem',
+    type: 'CREEM_API_KEY',
+    title: 'Creem MoR API Key',
+    severity: 'critical',
+    pattern: /\bcreem_(?:test_)?[A-Za-z0-9]{24,64}(?![A-Za-z0-9])/g,
+    validate: notMasked,
+  }),
+  makeRule({
+    id: 'RT-SEC-CLOUDFLARE-API-TOKEN',
+    provider: 'Cloudflare',
+    type: 'CLOUDFLARE_API_TOKEN',
+    title: 'Cloudflare Scoped API Token',
+    severity: 'critical',
+    pattern:
+      /(?:\bCLOUDFLARE_API_TOKEN\b|\bCF_API_TOKEN\b)["']?[ \t]{0,8}[:=][ \t]{0,8}["']?([A-Za-z0-9_-]{40})(?![A-Za-z0-9_-])/gi,
+    captureGroup: 1,
+    contextKeyPattern: /^(?:CLOUDFLARE_API_TOKEN|CF_API_TOKEN)$/i,
+    valuePattern: /^([A-Za-z0-9_-]{40})$/g,
+    validate: notMaskedAndEntropy,
+  }),
+  makeRule({
+    id: 'RT-SEC-DEEPSEEK-KEY',
+    provider: 'DeepSeek',
+    type: 'DEEPSEEK_API_KEY',
+    title: 'DeepSeek API Key',
+    severity: 'high',
+    pattern:
+      /(?:\bDEEPSEEK_API_KEY\b)["']?[ \t]{0,8}[:=][ \t]{0,8}["']?(sk-[0-9a-f]{32})(?![0-9a-f])/gi,
+    captureGroup: 1,
+    contextKeyPattern: /^DEEPSEEK_API_KEY$/i,
+    valuePattern: /^(sk-[0-9a-f]{32})$/gi,
+    specificity: 8,
+    validate: hasHexMix,
+  }),
+  makeRule({
+    id: 'RT-SEC-MISTRAL-KEY',
+    provider: 'Mistral AI',
+    type: 'MISTRAL_API_KEY',
+    title: 'Mistral AI API Key',
+    severity: 'high',
+    pattern:
+      /(?:\bMISTRAL_API_KEY\b)["']?[ \t]{0,8}[:=][ \t]{0,8}["']?([A-Za-z0-9]{32})(?![A-Za-z0-9])/gi,
+    captureGroup: 1,
+    contextKeyPattern: /^MISTRAL_API_KEY$/i,
+    valuePattern: /^([A-Za-z0-9]{32})$/g,
+    validate: notMaskedAndEntropy,
+  }),
+  makeRule({
+    id: 'RT-SEC-WANDB-KEY',
+    provider: 'Weights & Biases',
+    type: 'WANDB_API_KEY',
+    title: 'Weights & Biases API Key',
+    severity: 'high',
+    pattern:
+      /(?:\bWANDB_API_KEY\b)["']?[ \t]{0,8}[:=][ \t]{0,8}["']?([0-9a-f]{40})(?![0-9a-f])/gi,
+    captureGroup: 1,
+    contextKeyPattern: /^WANDB_API_KEY$/i,
+    valuePattern: /^([0-9a-f]{40})$/gi,
+    validate: notMaskedAndEntropy,
+  }),
+  makeRule({
+    id: 'RT-SEC-UPSTASH-TOKEN',
+    provider: 'Upstash',
+    type: 'UPSTASH_REDIS_TOKEN',
+    title: 'Upstash Redis REST Token',
+    severity: 'high',
+    pattern:
+      /(?:\bUPSTASH_REDIS_REST_TOKEN\b)["']?[ \t]{0,8}[:=][ \t]{0,8}["']?([A-Za-z0-9=_-]{32,128})(?![A-Za-z0-9=_-])/gi,
+    captureGroup: 1,
+    contextKeyPattern: /^UPSTASH_REDIS_REST_TOKEN$/i,
+    valuePattern: /^([A-Za-z0-9=_-]{32,128})$/g,
+    validate: notMaskedAndEntropy,
+  }),
+  makeRule({
+    id: 'RT-SEC-GUMROAD-TOKEN',
+    provider: 'Gumroad',
+    type: 'GUMROAD_ACCESS_TOKEN',
+    title: 'Gumroad API Access Token',
+    severity: 'critical',
+    pattern:
+      /(?:\bGUMROAD_ACCESS_TOKEN\b|\bGUMROAD_API_KEY\b)["']?[ \t]{0,8}[:=][ \t]{0,8}["']?([A-Za-z0-9_-]{24,128})(?![A-Za-z0-9_-])/gi,
+    captureGroup: 1,
+    contextKeyPattern: /^(?:GUMROAD_ACCESS_TOKEN|GUMROAD_API_KEY)$/i,
+    valuePattern: /^([A-Za-z0-9_-]{24,128})$/g,
+    validate: notMaskedAndEntropy,
+  }),
 ]);
 
 export const SECRET_DETECTOR_RULES: readonly SecretRuleMetadata[] = Object.freeze(
@@ -838,7 +973,7 @@ export const SECRET_PROVIDER_COUNT: number = new Set(
 ).size;
 
 /**
- * Runs all 90 provider secret rules against `text` (and supports contextual field-value
+ * Runs all 102 provider secret rules against `text` (and supports contextual field-value
  * matching when `fieldName` is supplied by JSON/HAR/CSV/ENV/SQL parsers).
  */
 export function scanProviderSecrets(

@@ -83,7 +83,7 @@ export function HomePage({ basePath, commerce, onNavigate }: HomePageProps) {
 
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-2">
           <div className="rounded-lg border border-slate-800/80 bg-slate-950/70 p-3">
-            <div className="text-lg font-extrabold font-mono text-emerald-300">90+</div>
+            <div className="text-lg font-extrabold font-mono text-emerald-300">100+</div>
             <div className="text-[11px] text-slate-400">Provider secret &amp; PII detectors</div>
           </div>
           <div className="rounded-lg border border-slate-800/80 bg-slate-950/70 p-3">
@@ -155,7 +155,7 @@ export function HomePage({ basePath, commerce, onNavigate }: HomePageProps) {
         <div className="rounded-xl border border-slate-800 bg-slate-900/70 p-6 space-y-4">
           <h2 className="text-xl font-bold text-emerald-300">RedacTrail — PII, Secret &amp; HAR Sanitizer</h2>
           <p className="text-sm text-slate-300">
-            Format-preserving parsers for HAR 1.2, JSON, JSONL, RFC-4180 CSV, .env, SQL, and logs. Pair 90+
+            Format-preserving parsers for HAR 1.2, JSON, JSONL, RFC-4180 CSV, .env, SQL, and logs. Pair 100+
             provider secret detectors, Luhn/Mod-97 checksum PII checks, and Shannon entropy heuristics with
             reversible AI-prompt vaults and PBKDF2 + AES-256-GCM encrypted handoffs.
           </p>

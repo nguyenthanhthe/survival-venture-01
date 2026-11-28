@@ -31,7 +31,6 @@ import {
   runPgAutofix,
   runPgBatchFiles,
   runPgBatchZip,
-  warmWorker,
 } from '../lib/workerClient';
 
 export interface PipeGuardPageProps {
@@ -120,11 +119,6 @@ export function PipeGuardPage({ route, license, onRequirePro }: PipeGuardPagePro
 
   const runsPerMonth = useMemo(() => parseSafeNonNegative(runsInput, 0), [runsInput]);
   const avgDurationSec = useMemo(() => parseSafeNonNegative(durationInput, 0), [durationInput]);
-
-  // Pre-warm worker script while online so offline mode has a live worker ready
-  useEffect(() => {
-    warmWorker();
-  }, []);
 
   // Hydrate safe hash presets (e.g. #sample=gha-rce-cost)
   useEffect(() => {
@@ -776,6 +770,14 @@ export function PipeGuardPage({ route, license, onRequirePro }: PipeGuardPagePro
                 ${savingsUsd.toFixed(2)}/mo
               </span>
             </div>
+            {!isBatchActive && auditResult?.costSimulation && auditResult.costSimulation.estimatedAnnualSavingsUsd > 0 && (
+              <div className="flex items-center justify-between text-[11px]">
+                <span className="text-slate-400">Projected Annual Savings</span>
+                <span className="font-mono font-semibold text-emerald-400">
+                  ${auditResult.costSimulation.estimatedAnnualSavingsUsd.toFixed(2)}/yr
+                </span>
+              </div>
+            )}
             <div className="pt-2 border-t border-slate-800 flex items-center justify-between">
               <span className="text-slate-400">CI Budget Gate</span>
               <span
@@ -796,6 +798,75 @@ export function PipeGuardPage({ route, license, onRequirePro }: PipeGuardPagePro
           </div>
         </div>
       </section>
+
+      {/* Per-Job 2026 Runner Cost & FinOps Recommendations */}
+      {!isBatchActive && auditResult?.costSimulation && auditResult.costSimulation.jobs.length > 0 && (
+        <section className="rounded-xl border border-slate-800 bg-slate-900/70 p-4 space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 className="text-sm font-bold text-cyan-300">
+                Per-Job 2026 Runner Breakdown ({auditResult.costSimulation.totalExpandedJobs} expanded job
+                {auditResult.costSimulation.totalExpandedJobs === 1 ? '' : 's'})
+              </h2>
+              <p className="text-[11px] text-slate-400">
+                Billed {auditResult.costSimulation.monthlyBilledMinutes.toLocaleString()} min/mo ·{' '}
+                {auditResult.costSimulation.roundingWastePercent.toFixed(1)}% whole-minute rounding waste
+              </p>
+            </div>
+            {auditResult.costSimulation.estimatedAnnualSavingsUsd > 0 && (
+              <span className="px-2.5 py-1 rounded-full border border-emerald-600/50 bg-emerald-950/60 text-xs font-mono font-bold text-emerald-300">
+                Save up to ${auditResult.costSimulation.estimatedAnnualSavingsUsd.toFixed(2)}/yr
+              </span>
+            )}
+          </div>
+
+          <div className="overflow-x-auto">
+            <table className="w-full text-left text-xs border-collapse">
+              <thead>
+                <tr className="border-b border-slate-800 text-slate-400">
+                  <th className="py-1.5 pr-3">Job</th>
+                  <th className="py-1.5 pr-3">Runner</th>
+                  <th className="py-1.5 pr-3">Rate</th>
+                  <th className="py-1.5 pr-3">Billed / Run</th>
+                  <th className="py-1.5 pr-3">Monthly Spend</th>
+                  <th className="py-1.5">Rounding Waste</th>
+                </tr>
+              </thead>
+              <tbody className="font-mono text-slate-200">
+                {auditResult.costSimulation.jobs.slice(0, 12).map((job, idx) => (
+                  <tr key={`${job.jobId}-${idx}`} className="border-b border-slate-800/50">
+                    <td className="py-1.5 pr-3">{job.displayName}</td>
+                    <td className="py-1.5 pr-3 text-cyan-200">{job.resolvedRunnerLabel}</td>
+                    <td className="py-1.5 pr-3">${job.runner.ratePerMinuteUsd.toFixed(3)}/min</td>
+                    <td className="py-1.5 pr-3">{job.billedMinutesPerRun} min</td>
+                    <td className="py-1.5 pr-3 font-semibold">${job.monthlyBilledCostUsd.toFixed(2)}</td>
+                    <td className="py-1.5 text-amber-300">${job.monthlyRoundingWasteUsd.toFixed(2)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+
+          {auditResult.costSimulation.recommendations.length > 0 && (
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-3 pt-1">
+              {auditResult.costSimulation.recommendations.map((rec) => (
+                <div
+                  key={rec.id}
+                  className="rounded-lg border border-emerald-900/60 bg-slate-950/80 p-3 space-y-1 text-xs"
+                >
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <span className="font-bold text-emerald-300">{rec.title}</span>
+                    <span className="font-mono text-[11px] text-emerald-200">
+                      Save ${rec.estimatedMonthlySavingsUsd.toFixed(2)}/mo
+                    </span>
+                  </div>
+                  <p className="text-[11px] text-slate-300 leading-relaxed">{rec.description}</p>
+                </div>
+              ))}
+            </div>
+          )}
+        </section>
+      )}
 
       {/* Batch Posture Dashboard */}
       {batchResult && (

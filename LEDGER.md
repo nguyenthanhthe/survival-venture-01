@@ -111,6 +111,16 @@
 - **Verification:** `pnpm build`, `pnpm typecheck`, `pnpm test` (`47/47` files, `389/389` tests), `pnpm build:commercial`, Track B commercial E2E (`34/34` passed), Track A oss-demo E2E (`25/25` passed, 0 live Gumroad URLs in `dist`), PipeGuard Grade A (`100/100`) on all 5 workflows, and RedacTrail `0` high findings on all docs/state.
 - **Next Action:** Push Cycle 1 to `origin/main`, confirm green GitHub Actions, and immediately execute Cycle 2 (`v1.1.0` core engine upgrades: 100+ secret detectors in RedacTrail + 2026 GHA Node-20/caching/concurrency rules & per-job ARM64 savings UI in PipeGuard + `v1.1.0` release).
 
+### Entry 011 — `2026-11-28T12:20:30Z` — Autonomous Growth Cycle 2: v1.1.0 Core Engine Upgrades, Per-Job FinOps Breakdown & Lazy Worker Speedup
+- **Cost / Revenue Delta:** `$0.00` spend / `$0.00` revenue (Balance: `$0.00`).
+- **Shipped Product Upgrades (`v1.1.0`):**
+  - **RedacTrail 102-Rule Secret Catalog (`packages/redactrail-core`):** Added 12 high-demand 2026 AI agent, vector DB, serverless & payment provider detectors (`Tavily`, `LangSmith`, `Pinecone`, `Together AI`, `ElevenLabs`, `Creem`, `Cloudflare Scoped API Token`, `DeepSeek`, `Mistral AI`, `Weights & Biases`, `Upstash Redis`, `Gumroad`) — all ReDoS-safe, verified across all 4 redaction modes (`102 x 4 = 408` combinations, 0 residual risk).
+  - **PipeGuard 2026 GHA Rules & Interactive FinOps Breakdown (`packages/pipeguard-core` + `apps/web`):** Added `PG-GHA-026` (deprecated legacy `@v1/@v2/@v3` Node 16/20 action tags) and `PG-GHA-027` (missing dependency cache on package-installing `setup-*` jobs with zero-FP non-install & `actions/cache` guards); surfaced the Per-Job 2026 Runner Cost Breakdown, annual savings badge, rounding waste percentage, and FinOps recommendations inside `PipeGuardPage.tsx`.
+  - **Initial Load Optimization & Release Hygiene:** Removed eager `warmWorker()` on page mount (cutting `687 KB` off initial RedacTrail/PipeGuard page loads and eliminating aborted-worker warnings on rapid route changes while keeping full offline flight-mode execution); scoped `.github/workflows/release.yml` to semver `v*.*.*` so floating `v1` Action updates stay clean.
+- **Verification:** `pnpm build`, `pnpm typecheck`, `pnpm test` (`47/47` files, `390/390` tests), `pnpm build:commercial`, CLI `--version` (`1.1.0`), PipeGuard Grade A (`100/100`) on all 5 workflows, RedacTrail `0` high findings on all docs/state, and E2E regression suites (`43/43` engine/FinOps + `17/17` asset integrity & offline pairwise).
+- **Next Action:** Push `v1.1.0` to `origin/main` + `v1.1.0` / `v1` tags, confirm green CI, GitHub Pages deploy, and `v1.1.0` GitHub Release publication.
+
+
 
 
 

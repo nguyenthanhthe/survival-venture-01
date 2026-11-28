@@ -324,4 +324,73 @@ jobs:
 `;
     expect(ruleIdsOf(xcodeWf)).not.toContain('PG-GHA-025');
   });
+
+  it('PG-GHA-026 & PG-GHA-027: detects deprecated v1/v2/v3 Node 16/20 action tags and missing setup-* dependency cache on install jobs', () => {
+    const legacyWf = `on: push
+permissions:
+  contents: read
+concurrency:
+  group: g
+  cancel-in-progress: true
+jobs:
+  build:
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v3
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v3
+        with:
+          node-version: '22'
+      - run: npm ci && npm test
+`;
+    const ids = ruleIdsOf(legacyWf);
+    expect(ids).toContain('PG-GHA-026');
+    expect(ids).toContain('PG-GHA-027');
+
+    // FP guard: cached setup-node + SHA-pinned v4/v6 MUST NOT fire PG-GHA-026 or PG-GHA-027
+    const modernCachedWf = `on: push
+permissions:
+  contents: read
+concurrency:
+  group: g
+  cancel-in-progress: true
+jobs:
+  build:
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 15
+    steps:
+      - uses: ${PINNED_CHECKOUT}
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '22'
+          cache: 'npm'
+      - run: npm ci && npm test
+`;
+    const modernIds = ruleIdsOf(modernCachedWf);
+    expect(modernIds).not.toContain('PG-GHA-026');
+    expect(modernIds).not.toContain('PG-GHA-027');
+
+    // FP guard: setup-node WITHOUT a package install step MUST NOT fire PG-GHA-027
+    const noInstallWf = `on: push
+permissions:
+  contents: read
+concurrency:
+  group: g
+  cancel-in-progress: true
+jobs:
+  check:
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 10
+    steps:
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '22'
+      - run: node -v
+`;
+    expect(ruleIdsOf(noInstallWf)).not.toContain('PG-GHA-027');
+  });
 });

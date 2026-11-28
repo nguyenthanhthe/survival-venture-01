@@ -3,7 +3,7 @@ name: Release Standalone CLI Bundles & Offline Web Archive
 on:
   push:
     tags:
-      - 'v*'
+      - 'v*.*.*'
   workflow_dispatch:
 
 permissions:

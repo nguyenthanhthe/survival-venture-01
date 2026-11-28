@@ -7,8 +7,8 @@
 
 ZeroEgress pairs two local-first security and FinOps tools in a single TypeScript monorepo:
 
-- **RedacTrail** — Zero-upload PII, **90+ provider secret**, HAR 1.2 trace, JSON, JSONL, RFC-4180 CSV, `.env`, SQL, log, and AI-prompt sanitizer with 4 redaction modes, deterministic reversible AI-prompt tokenization/rehydration, PBKDF2 (600,000 iterations) + AES-256-GCM encrypted vaults, ReDoS-guarded `.redactrail.yml` policies, and NIST / SOC 2 / GDPR / ISO 27001 compliance receipts + SARIF 2.1.0 & JUnit XML.
-- **PipeGuard** — Client-side GitHub Actions, Dockerfile, multi-document Kubernetes YAML, and Docker Compose security auditor (**70+ rules** across OWASP CI/CD Top 10, CIS Docker Benchmark, and NSA/CISA K8s Hardening) + **Nov 2026 GitHub Actions runner cost & whole-minute rounding simulator**, deterministic `git apply`-compatible auto-fix diffs, `.pipeguard.yml` monthly spend budget gates, `--baseline` diffing, and executive HTML/PDF reports.
+- **RedacTrail** — Zero-upload PII, **100+ provider secret** (AWS, GCP, Stripe, GitHub, OpenAI, Anthropic, DeepSeek, Mistral, Tavily, LangSmith, Pinecone, ElevenLabs, Cloudflare, Upstash, Gumroad, Creem & more), HAR 1.2 trace, JSON, JSONL, RFC-4180 CSV, `.env`, SQL, log, and AI-prompt sanitizer with 4 redaction modes, deterministic reversible AI-prompt tokenization/rehydration, PBKDF2 (600,000 iterations) + AES-256-GCM encrypted vaults, ReDoS-guarded `.redactrail.yml` policies, and NIST / SOC 2 / GDPR / ISO 27001 compliance receipts + SARIF 2.1.0 & JUnit XML.
+- **PipeGuard** — Client-side GitHub Actions, Dockerfile, multi-document Kubernetes YAML, and Docker Compose security auditor (**70+ rules** across OWASP CI/CD Top 10, CIS Docker Benchmark, and NSA/CISA K8s Hardening — including deprecated Node 16/20 actions & missing dependency caching) + **Nov 2026 GitHub Actions runner cost & whole-minute rounding simulator** with per-job ARM64 savings breakdown, deterministic `git apply`-compatible auto-fix diffs, `.pipeguard.yml` monthly spend budget gates, `--baseline` diffing, and executive HTML/PDF reports.
 
 ---
 
@@ -19,7 +19,7 @@ ZeroEgress pairs two local-first security and FinOps tools in a single TypeScrip
 | **Commercial Web Studio & Perpetual Pro/Team Plans** | [zeroegress-devsec-suite.pages.dev](https://zeroegress-devsec-suite.pages.dev/) | Cloudflare Pages · Strict HTTP CSP · Instant offline `ZS1.*` Pro/Team key delivery + B2B invoice generator |
 | **Pricing & Instant Perpetual Licenses** | [zeroegress-devsec-suite.pages.dev/pricing/](https://zeroegress-devsec-suite.pages.dev/pricing/) | One-time perpetual licenses (`$29`–`$149`), zero subscriptions, zero license server calls |
 | **OSS Demo Studio (GitHub Pages)** | [nguyenthanhthe.github.io/survival-venture-01](https://nguyenthanhthe.github.io/survival-venture-01/) | Open-source interactive tools & docs (`oss-demo` track, `connect-src 'self'`) |
-| **Standalone CLI Releases (`v1.0.0`)** | [GitHub Releases](https://github.com/nguyenthanhthe/survival-venture-01/releases/latest) | Zero-dependency Node 22+ ESM bundles (`redactrail.mjs`, `pipeguard.mjs`, `devsec-kit.mjs`) + `SHA256SUMS.txt` |
+| **Standalone CLI Releases (`v1.1.0`)** | [GitHub Releases](https://github.com/nguyenthanhthe/survival-venture-01/releases/latest) | Zero-dependency Node 22+ ESM bundles (`redactrail.mjs`, `pipeguard.mjs`, `devsec-kit.mjs`) + `SHA256SUMS.txt` |
 
 Direct interactive entry points:
 - **RedacTrail:** [HAR 1.2 Sanitizer](https://zeroegress-devsec-suite.pages.dev/redactrail/har-sanitizer/) · [AI Prompt Reversible Vault](https://zeroegress-devsec-suite.pages.dev/redactrail/ai-prompt-redactor/) · [Log & `.env` Scrubber](https://zeroegress-devsec-suite.pages.dev/redactrail/log-env-scrubber/)

@@ -1,0 +1,27 @@
+{
+  "name": "survival-venture-01-e2e",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Self-contained opaque-box 4-tier E2E test harness for ZeroEgress DevSec Suite",
+  "engines": {
+    "node": ">=22.0.0"
+  },
+  "scripts": {
+    "test": "playwright test",
+    "test:tier1": "playwright test tests/tier1",
+    "test:tier2": "playwright test tests/tier2",
+    "test:tier3": "playwright test tests/tier3",
+    "test:tier4": "playwright test tests/tier4",
+    "test:list": "playwright test --list --reporter=list",
+    "serve": "node scripts/serve-static.mjs",
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "typecheck:scoped": "node scripts/typecheck-scoped.mjs",
+    "verify:harness": "node scripts/verify-harness.mjs"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.65.1",
+    "@types/node": "22.20.7",
+    "typescript": "5.9.3"
+  }
+}

@@ -44,7 +44,7 @@ export const COMPLIANCE_FRAMEWORKS: readonly FrameworkDefinition[] = Object.free
   }),
   Object.freeze({
     id: 'iso-27001',
-    name: 'ISO/IEC 27001',
+    name: 'ISO 27001 (ISO/IEC 27001)',
     defaultTools: Object.freeze(['redactrail', 'pipeguard'] as const),
     baselineScope: 'Annex A.5 / A.8 Information Security Controls',
     patterns: Object.freeze([/^iso(?:\/iec)?-?27001/i, /^iso27001/i]),

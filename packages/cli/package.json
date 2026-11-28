@@ -1,0 +1,27 @@
+{
+  "name": "@suite/cli",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "ZeroEgress DevSec Suite unified standalone ESM CLI (redactrail, pipeguard, devsec-kit)",
+  "bin": {
+    "devsec-kit": "./dist/cli.mjs",
+    "redactrail": "./dist/redactrail.mjs",
+    "pipeguard": "./dist/pipeguard.mjs"
+  },
+  "dependencies": {
+    "@suite/config": "workspace:*",
+    "@suite/license": "workspace:*",
+    "@suite/pipeguard-core": "workspace:*",
+    "@suite/redactrail-core": "workspace:*",
+    "@suite/reporters": "workspace:*"
+  },
+  "devDependencies": {
+    "esbuild": "^0.25.0"
+  },
+  "scripts": {
+    "build": "node scripts/build-cli.mjs",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "clean": "rm -rf dist"
+  }
+}

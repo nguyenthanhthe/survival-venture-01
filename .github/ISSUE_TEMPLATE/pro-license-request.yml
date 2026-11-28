@@ -1,0 +1,40 @@
+name: Pro / Team Offline License Request
+description: Request a one-time perpetual offline license key or B2B procurement invoice for RedacTrail, PipeGuard, or the ZeroEgress DevSec Suite.
+title: "[License Request] "
+labels: ["licensing", "pro-inquiry"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thank you for evaluating **ZeroEgress DevSec Suite** (RedacTrail + PipeGuard).
+        All paid tiers are **one-time perpetual offline licenses** verified locally via WebCrypto ECDSA P-256 or Ed25519 with zero phone-home telemetry.
+  - type: dropdown
+    id: product-tier
+    attributes:
+      label: Product & Tier
+      description: Select the perpetual license SKU you want to purchase.
+      options:
+        - "ZeroEgress Suite Bundle Pro ($59 one-time, 1 seat — Save $9)"
+        - "ZeroEgress Suite Bundle Team ($149 one-time, 10 seats + CI — Save $79)"
+        - "RedacTrail Pro ($29 one-time, 1 seat)"
+        - "RedacTrail Team ($99 one-time, 10 seats + CI)"
+        - "PipeGuard Pro ($39 one-time, 1 seat)"
+        - "PipeGuard Team ($129 one-time, 10 seats + CI)"
+    validations:
+      required: true
+  - type: input
+    id: organization
+    attributes:
+      label: Organization or Team Name
+      description: Optional company or team name for the license subject label and invoice.
+      placeholder: "Acme Engineering"
+    validations:
+      required: false
+  - type: textarea
+    id: notes
+    attributes:
+      label: Procurement Notes / Questions
+      description: Let us know if you need a custom seat count, air-gapped deployment guide, or PO invoice. Do NOT include any secrets or personal payment card details.
+      placeholder: "We run GitHub Actions and need offline license verification for CI runners."
+    validations:
+      required: false

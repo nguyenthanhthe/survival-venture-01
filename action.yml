@@ -1,0 +1,106 @@
+name: 'ZeroEgress DevSec Suite'
+description: 'Zero-egress client-side RedacTrail PII/secret scanner and PipeGuard CI/CD, Dockerfile, Kubernetes, and Compose security + 2026 cost auditor'
+author: 'nguyenthanhthe'
+branding:
+  icon: 'shield'
+  color: 'blue'
+
+inputs:
+  tool:
+    description: 'Tool to run: pipeguard or redactrail'
+    required: false
+    default: 'pipeguard'
+  path:
+    description: 'File, directory, or archive path to scan or audit'
+    required: true
+  format:
+    description: 'Report output format: text, json, sarif, junit, or html'
+    required: false
+    default: 'sarif'
+  mode:
+    description: 'RedacTrail redaction mode: mask, tokenize, partial, or pseudonym'
+    required: false
+    default: 'mask'
+  artifact-type:
+    description: 'PipeGuard artifact type: auto, github-actions, dockerfile, kubernetes, or compose'
+    required: false
+    default: 'auto'
+  fail-on:
+    description: 'Severity gate threshold: critical, high, medium, low, or none'
+    required: false
+    default: 'high'
+  policy:
+    description: 'Optional path to .redactrail.yml or .pipeguard.yml policy file (Pro)'
+    required: false
+    default: ''
+  baseline:
+    description: 'Optional path to PipeGuard baseline JSON file (Pro)'
+    required: false
+    default: ''
+  max-monthly-cost:
+    description: 'Optional PipeGuard monthly CI spend limit in USD (Pro)'
+    required: false
+    default: ''
+  report-out:
+    description: 'Optional file path to write the formatted report'
+    required: false
+    default: ''
+  license-key:
+    description: 'Optional offline ECDSA P-256 or Ed25519 license key for Pro features'
+    required: false
+    default: ''
+
+outputs:
+  exit-code:
+    description: 'Deterministic CLI exit code (0 clean, 1 findings/budget exceeded, 2 error)'
+    value: ${{ steps.run.outputs.exit-code }}
+  report-path:
+    description: 'Path to the generated report file if report-out was configured'
+    value: ${{ steps.run.outputs.report-path }}
+
+runs:
+  using: 'composite'
+  steps:
+    - name: Run ZeroEgress CLI
+      id: run
+      shell: bash
+      env:
+        ZE_TOOL: ${{ inputs.tool }}
+        ZE_PATH: ${{ inputs.path }}
+        ZE_FORMAT: ${{ inputs.format }}
+        ZE_MODE: ${{ inputs.mode }}
+        ZE_TYPE: ${{ inputs.artifact-type }}
+        ZE_FAIL_ON: ${{ inputs.fail-on }}
+        ZE_POLICY: ${{ inputs.policy }}
+        ZE_BASELINE: ${{ inputs.baseline }}
+        ZE_MAX_COST: ${{ inputs.max-monthly-cost }}
+        ZE_REPORT_OUT: ${{ inputs.report-out }}
+        ZEROEGRESS_LICENSE_KEY: ${{ inputs.license-key }}
+        ZE_ACTION_PATH: ${{ github.action_path }}
+      run: |
+        set -euo pipefail
+        CLI_BIN="${ZE_ACTION_PATH}/packages/cli/dist/cli.mjs"
+        if [ ! -f "$CLI_BIN" ]; then
+          echo "Bundled CLI not found at $CLI_BIN" >&2
+          exit 2
+        fi
+        ARGS=()
+        if [ "$ZE_TOOL" = "redactrail" ]; then
+          ARGS=(redactrail scan "$ZE_PATH" --format "$ZE_FORMAT" --mode "$ZE_MODE" --fail-on "$ZE_FAIL_ON")
+        elif [ "$ZE_TOOL" = "pipeguard" ]; then
+          ARGS=(pipeguard audit "$ZE_PATH" --type "$ZE_TYPE" --format "$ZE_FORMAT" --fail-on "$ZE_FAIL_ON")
+          if [ -n "$ZE_BASELINE" ]; then ARGS+=(--baseline "$ZE_BASELINE"); fi
+          if [ -n "$ZE_MAX_COST" ]; then ARGS+=(--max-monthly-cost "$ZE_MAX_COST"); fi
+        else
+          echo "Unsupported tool: $ZE_TOOL" >&2
+          exit 2
+        fi
+        if [ -n "$ZE_POLICY" ]; then ARGS+=(--policy "$ZE_POLICY"); fi
+        if [ -n "$ZE_REPORT_OUT" ]; then ARGS+=(--report-out "$ZE_REPORT_OUT"); fi
+        set +e
+        node "$CLI_BIN" "${ARGS[@]}"
+        CODE=$?
+        set -e
+        echo "exit-code=${CODE}" >> "$GITHUB_OUTPUT"
+        echo "report-path=${ZE_REPORT_OUT}" >> "$GITHUB_OUTPUT"
+        exit "$CODE"

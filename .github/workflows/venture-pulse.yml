@@ -1,0 +1,32 @@
+name: Venture Pulse Telemetry Check
+
+on:
+  schedule:
+    - cron: '0 9 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: venture-pulse
+  cancel-in-progress: true
+
+jobs:
+  telemetry:
+    name: Daily Venture Runway & Metrics Pulse
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6
+        with:
+          persist-credentials: false
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: '22'
+
+      - name: Run venture telemetry check
+        run: node scripts/venture-telemetry.mjs --dry-run

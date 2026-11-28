@@ -52,7 +52,7 @@ const REHYDRATE_SCHEMA = {
   valueFlags: new Set(['input', 'vault', 'passphrase', 'out', 'license-key']),
 } as const;
 
-const OUTPUT_FORMATS = ['text', 'json', 'sarif', 'junit', 'html'] as const;
+const OUTPUT_FORMATS = ['text', 'json', 'markdown', 'sarif', 'junit', 'html'] as const;
 const REDACTION_MODES = ['mask', 'tokenize', 'partial', 'pseudonym'] as const;
 const FAIL_ON_VALUES = ['critical', 'high', 'medium', 'low', 'none'] as const;
 const INPUT_FORMAT_VALUES = [
@@ -81,8 +81,8 @@ export function printRedactrailHelp(): void {
       '  redactrail rehydrate --input <file> --vault <file> [--passphrase <pass>] [--out <file>]',
       '',
       'Scan Options:',
-      '  --stdin                                  Read input from standard input',
-      '  --format text|json|sarif|junit|html      Report output format (default: text)',
+      '  --stdin                                         Read input from standard input',
+      '  --format text|json|markdown|sarif|junit|html    Report output format (default: text)',
       '  --input-format auto|har|json|jsonl|csv|tsv|env|sql|log|text',
       '  --mode mask|tokenize|partial|pseudonym   Redaction mode (default: mask)',
       '  --out <file|dir|zip>                     Write sanitized output',
@@ -420,6 +420,44 @@ async function runScan(argv: readonly string[]): Promise<number> {
   return shouldFailThreshold(scanResult.auditFindings, failOn) ? 1 : 0;
 }
 
+function escapeMdCell(value: string): string {
+  return value.replace(/\|/g, '\\|').replace(/\r?\n/g, ' ').trim();
+}
+
+function formatMarkdownReport(
+  label: string,
+  auditFindings: readonly AuditFinding[],
+  textSummary: string,
+): string {
+  const lines: string[] = [
+    `## RedacTrail Secret & PII Scan — \`${escapeMdCell(label)}\``,
+    '',
+    `**Summary:** ${escapeMdCell(textSummary)}`,
+    '',
+  ];
+  if (auditFindings.length === 0) {
+    lines.push('No sensitive secrets or PII findings detected.');
+  } else {
+    lines.push('| Severity | Rule | Location | Title |');
+    lines.push('|---|---|---|---|');
+    for (const f of auditFindings.slice(0, 50)) {
+      lines.push(
+        `| **${f.severity.toUpperCase()}** | \`${escapeMdCell(f.id)}\` | \`${escapeMdCell(`${f.file}:${f.line}:${f.column}`)}\` | ${escapeMdCell(f.title)} |`,
+      );
+    }
+    if (auditFindings.length > 50) {
+      lines.push('');
+      lines.push(`_Showing first 50 of ${auditFindings.length} findings._`);
+    }
+  }
+  lines.push('');
+  lines.push(
+    `_Scanned 100% locally with zero uploads by [RedacTrail v${REDACTRAIL_VERSION}](https://github.com/nguyenthanhthe/survival-venture-01) (ZeroEgress DevSec Suite)._`,
+  );
+  lines.push('');
+  return lines.join('\n');
+}
+
 function renderReport(
   format: (typeof OUTPUT_FORMATS)[number],
   label: string,
@@ -431,6 +469,8 @@ function renderReport(
   switch (format) {
     case 'json':
       return `${JSON.stringify(jsonPayload, null, 2)}\n`;
+    case 'markdown':
+      return formatMarkdownReport(label, auditFindings, textSummary);
     case 'sarif':
       return `${exportSarif(auditFindings)}\n`;
     case 'junit':

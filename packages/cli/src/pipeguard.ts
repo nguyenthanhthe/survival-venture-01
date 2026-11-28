@@ -58,7 +58,7 @@ const AUDIT_SCHEMA = {
 } as const;
 
 const ARTIFACT_TYPES = ['auto', 'github-actions', 'dockerfile', 'kubernetes', 'compose'] as const;
-const OUTPUT_FORMATS = ['text', 'json', 'sarif', 'junit', 'html'] as const;
+const OUTPUT_FORMATS = ['text', 'json', 'markdown', 'sarif', 'junit', 'html'] as const;
 const FAIL_ON_VALUES = ['critical', 'high', 'medium', 'low', 'none'] as const;
 const IGNORED_DIRS = new Set(['.git', 'node_modules', '.agents', 'dist']);
 
@@ -74,7 +74,7 @@ export function printPipeguardHelp(): void {
       'Audit Options:',
       '  --stdin                                          Read config from standard input',
       '  --type auto|github-actions|dockerfile|kubernetes|compose',
-      '  --format text|json|sarif|junit|html              Report output format (default: text)',
+      '  --format text|json|markdown|sarif|junit|html     Report output format (default: text)',
       '  --autofix                                        Generate deterministic auto-fix',
       '  --out <file|zip>                                 Write patched config (or fixed ZIP)',
       '  --patch-out <file>                               (Pro) Write git apply-compatible .patch',
@@ -539,6 +539,15 @@ async function runAudit(argv: readonly string[]): Promise<number> {
         2,
       )}\n`;
       break;
+    case 'markdown':
+      reportText = formatMarkdownReport(
+        auditResult.file,
+        effectiveFindings,
+        effectivePosture,
+        auditResult.costSimulation?.summary,
+        budgetLine,
+      );
+      break;
     case 'sarif':
       reportText = `${exportSarif(effectiveFindings)}\n`;
       break;
@@ -582,6 +591,59 @@ async function runAudit(argv: readonly string[]): Promise<number> {
   return 0;
 }
 
+function escapeMdCell(value: string): string {
+  return value.replace(/\|/g, '\\|').replace(/\r?\n/g, ' ').trim();
+}
+
+function formatMarkdownReport(
+  label: string,
+  findings: readonly AuditFinding[],
+  posture: ReturnType<typeof computePostureScore>,
+  costSummary?: { currentUsd: number; optimizedUsd: number; savingsUsd: number },
+  budgetLine?: string,
+): string {
+  const lines: string[] = [
+    `## PipeGuard Audit Summary — \`${escapeMdCell(label)}\``,
+    '',
+    `| Metric | Value |`,
+    `|---|---|`,
+    `| **Posture Score** | **${posture.score}/100 (Grade ${posture.grade})** |`,
+    `| **Findings** | ${findings.length} |`,
+  ];
+  if (costSummary) {
+    lines.push(
+      `| **Est. 2026 Monthly CI Spend** | \`$${costSummary.currentUsd.toFixed(2)}/mo\` (Optimized: \`$${costSummary.optimizedUsd.toFixed(2)}/mo\`, Savings: **\`$${costSummary.savingsUsd.toFixed(2)}/mo\`**) |`,
+    );
+  }
+  if (budgetLine) {
+    lines.push(`| **CI Budget Gate** | ${escapeMdCell(budgetLine)} |`);
+  }
+  lines.push('');
+
+  if (findings.length === 0) {
+    lines.push('No security, reliability, or CI cost findings detected.');
+  } else {
+    lines.push('| Severity | Rule | Location | Title | Remediation |');
+    lines.push('|---|---|---|---|---|');
+    for (const f of findings.slice(0, 50)) {
+      lines.push(
+        `| **${f.severity.toUpperCase()}** | \`${escapeMdCell(f.id)}\` | \`${escapeMdCell(`${f.file}:${f.line}:${f.column}`)}\` | ${escapeMdCell(f.title)} | ${escapeMdCell(f.remediation)} |`,
+      );
+    }
+    if (findings.length > 50) {
+      lines.push('');
+      lines.push(`_Showing first 50 of ${findings.length} findings._`);
+    }
+  }
+
+  lines.push('');
+  lines.push(
+    `_Audited 100% locally with zero uploads by [PipeGuard v${SUITE_VERSION}](https://github.com/nguyenthanhthe/survival-venture-01) (ZeroEgress DevSec Suite)._`,
+  );
+  lines.push('');
+  return lines.join('\n');
+}
+
 async function formatBatchOutput(
   format: (typeof OUTPUT_FORMATS)[number],
   label: string,
@@ -606,6 +668,14 @@ async function formatBatchOutput(
         null,
         2,
       )}\n`;
+    case 'markdown':
+      return formatMarkdownReport(
+        label,
+        effectiveFindings,
+        effectivePosture,
+        batchResult.monthlyCostSummary,
+        budgetLine,
+      );
     case 'sarif':
       return `${exportSarif(effectiveFindings)}\n`;
     case 'junit':

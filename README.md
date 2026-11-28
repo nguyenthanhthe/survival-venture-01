@@ -19,7 +19,7 @@ ZeroEgress pairs two local-first security and FinOps tools in a single TypeScrip
 | **Commercial Web Studio & Perpetual Pro/Team Plans** | [zeroegress-devsec-suite.pages.dev](https://zeroegress-devsec-suite.pages.dev/) | Cloudflare Pages · Strict HTTP CSP · Instant offline `ZS1.*` Pro/Team key delivery + B2B invoice generator |
 | **Pricing & Instant Perpetual Licenses** | [zeroegress-devsec-suite.pages.dev/pricing/](https://zeroegress-devsec-suite.pages.dev/pricing/) | One-time perpetual licenses (`$29`–`$149`), zero subscriptions, zero license server calls |
 | **OSS Demo Studio (GitHub Pages)** | [nguyenthanhthe.github.io/survival-venture-01](https://nguyenthanhthe.github.io/survival-venture-01/) | Open-source interactive tools & docs (`oss-demo` track, `connect-src 'self'`) |
-| **Standalone CLI Releases (`v1.1.0`)** | [GitHub Releases](https://github.com/nguyenthanhthe/survival-venture-01/releases/latest) | Zero-dependency Node 22+ ESM bundles (`redactrail.mjs`, `pipeguard.mjs`, `devsec-kit.mjs`) + `SHA256SUMS.txt` |
+| **Standalone CLI Releases (`v1.2.0`)** | [GitHub Releases](https://github.com/nguyenthanhthe/survival-venture-01/releases/latest) | Zero-dependency Node 22+ ESM bundles (`redactrail.mjs`, `pipeguard.mjs`, `devsec-kit.mjs`) + `SHA256SUMS.txt` |
 
 Direct interactive entry points:
 - **RedacTrail:** [HAR 1.2 Sanitizer](https://zeroegress-devsec-suite.pages.dev/redactrail/har-sanitizer/) · [AI Prompt Reversible Vault](https://zeroegress-devsec-suite.pages.dev/redactrail/ai-prompt-redactor/) · [Log & `.env` Scrubber](https://zeroegress-devsec-suite.pages.dev/redactrail/log-env-scrubber/)
@@ -47,11 +47,11 @@ sha256sum -c --ignore-missing SHA256SUMS.txt
 ### Example 1 — RedacTrail Reversible AI-Prompt & HAR Sanitization
 
 ```bash
-# Sanitize a production HAR trace or incident log and emit SARIF 2.1.0
+# Sanitize a production HAR trace or incident log and emit SARIF 2.1.0 or Markdown PR summary
 node redactrail.mjs scan incident.har --mode tokenize --out incident.clean.har --vault session.vault.json --format sarif --report-out redactrail.sarif
 
 # Rehydrate an LLM reply locally using your plain or AES-256-GCM encrypted vault
-node redactrail.mjs rehydrate --input llm-reply.txt --vault session.vault.json --passphrase "your-passphrase"
+node redactrail.mjs rehydrate --input llm-reply.txt --vault session.vault.json --passphrase "$VAULT_PASSPHRASE"
 ```
 
 Before → After (Reversible Tokenize Mode):
@@ -66,6 +66,9 @@ Residual Risk Check: 0 enabled findings remaining (PASS)
 ```bash
 # Audit workflow, simulate Nov 2026 whole-minute billing, and generate deterministic git-apply autofix
 node pipeguard.mjs audit .github/workflows/ci.yml --runs-per-month 1000 --avg-seconds 65 --autofix --out ci.fixed.yml
+
+# Emit a Markdown summary table for PR comments or GitHub Actions Job Summaries
+node pipeguard.mjs audit .github/workflows/ci.yml --format markdown
 
 # Fail only on NEW regressions relative to an existing baseline
 node pipeguard.mjs audit Dockerfile --baseline-out baseline.json
@@ -92,7 +95,7 @@ Nov 2026 GitHub Actions Runner Cost Reference (whole-minute rounding: `ceil(seco
 
 ## Reusable GitHub Action (`nguyenthanhthe/survival-venture-01@v1`)
 
-Drop directly into any workflow to fail PRs on high-severity CI/Docker/K8s misconfigurations or secret leaks and upload SARIF 2.1.0 to GitHub Code Scanning:
+Self-bootstrapping composite Action (downloads & SHA-256 verifies `devsec-kit.mjs` in <1s with zero `npm install`), automatically renders a Markdown **GitHub Actions Job Summary** (`step-summary: 'true'`), and emits SARIF 2.1.0 for GitHub Code Scanning:
 
 ```yaml
 - name: Audit workflows with PipeGuard
@@ -103,7 +106,22 @@ Drop directly into any workflow to fail PRs on high-severity CI/Docker/K8s misco
     format: sarif
     fail-on: high
     report-out: pipeguard.sarif
+    step-summary: 'true'
 ```
+
+---
+
+## Reproducible Local Benchmarks (`node scripts/benchmark.mjs`)
+
+| Workload (Single-Core Node 22, Zero Network) | Avg Latency |
+|---|---:|
+| RedacTrail AI Prompt reversible tokenize (102 secret rules + PII) | **2.04 ms** |
+| RedacTrail HAR 1.2 scrub + residual-risk verification | **16.38 ms** |
+| PipeGuard Dockerfile CIS audit + deterministic `git apply` autofix | **2.91 ms** |
+| PipeGuard Multi-doc Kubernetes + RBAC audit + autofix | **8.17 ms** |
+| PipeGuard GitHub Actions RCE + Nov 2026 cost simulation + autofix | **9.17 ms** |
+
+See full methodology and numbers in [docs/benchmarks.md](docs/benchmarks.md).
 
 ---
 
@@ -112,6 +130,7 @@ Drop directly into any workflow to fail PRs on high-severity CI/Docker/K8s misco
 - [Sanitizing HAR 1.2 Traces & Production Logs for LLM Debugging (Zero Cloud Upload)](docs/guides/har-sanitization-for-llm-debugging.md)
 - [2026 GitHub Actions Security & FinOps Hardening Guide (Whole-Minute Rounding, ARM64 & RCE Prevention)](docs/guides/github-actions-2026-cost-and-security-hardening.md)
 - [Dockerfile CIS & Kubernetes NSA/CISA Hardening with Deterministic `git apply` Auto-Fix](docs/guides/dockerfile-and-kubernetes-cis-hardening.md)
+- [Reproducible Local Benchmarks](docs/benchmarks.md)
 - [Policy Configuration Examples (`.redactrail.yml` & `.pipeguard.yml`)](docs/launch-kit/policy-examples.md)
 
 ---

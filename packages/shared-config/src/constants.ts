@@ -1,6 +1,6 @@
 export const SUITE_NAME = 'ZeroEgress DevSec Suite' as const;
 export const SUITE_SHORT_NAME = 'ZeroEgress' as const;
-export const SUITE_VERSION = '1.1.0' as const;
+export const SUITE_VERSION = '1.2.0' as const;
 export const SUITE_TAGLINE =
   '100% Client-Side, Zero-Upload PII Sanitizer & CI/CD Security + Cost Auditor' as const;
 

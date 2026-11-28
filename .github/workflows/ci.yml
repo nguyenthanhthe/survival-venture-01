@@ -59,3 +59,21 @@ jobs:
           for doc in STATE.json LEDGER.md HUMAN_CHECKPOINTS.md PRIVACY.md SECURITY.md README.md; do
             node packages/cli/dist/redactrail.mjs scan "$doc" --format text --fail-on high
           done
+
+      - name: Verify reusable GitHub Action (PipeGuard + Job Summary)
+        uses: ./
+        with:
+          tool: pipeguard
+          path: .github/workflows/ci.yml
+          format: markdown
+          fail-on: high
+          step-summary: 'true'
+
+      - name: Verify reusable GitHub Action (RedacTrail + Job Summary)
+        uses: ./
+        with:
+          tool: redactrail
+          path: README.md
+          format: markdown
+          fail-on: high
+          step-summary: 'true'

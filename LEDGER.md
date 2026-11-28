@@ -120,6 +120,17 @@
 - **Verification:** `pnpm build`, `pnpm typecheck`, `pnpm test` (`47/47` files, `390/390` tests), `pnpm build:commercial`, CLI `--version` (`1.1.0`), PipeGuard Grade A (`100/100`) on all 5 workflows, RedacTrail `0` high findings on all docs/state, and E2E regression suites (`43/43` engine/FinOps + `17/17` asset integrity & offline pairwise).
 - **Next Action:** Push `v1.1.0` to `origin/main` + `v1.1.0` / `v1` tags, confirm green CI, GitHub Pages deploy, and `v1.1.0` GitHub Release publication.
 
+### Entry 012 — `2026-11-28T18:57:00Z` — Autonomous Growth Cycle 3: v1.2.0 External Action Bootstrap, Markdown Job Summaries & Verified Benchmarks
+- **Cost / Revenue Delta:** `$0.00` spend / `$0.00` revenue (Balance: `$0.00`).
+- **Telemetry Snapshot (Day 2/30):** 14d GitHub views `12` (`1` unique), clones `3` (`1` unique), `0` stars, `10` total release downloads (`5` on `v1.0.0`, `5` on `v1.1.0`), `0` open issues, GitHub Discussions enabled. Primary bottleneck diagnosed: zero external developer discovery/referrers.
+- **Shipped Distribution-Readiness Upgrades (`v1.2.0`):**
+  - **Self-Bootstrapping External GitHub Action (`action.yml`):** Fixed external repository adoption blocker where `packages/cli/dist/cli.mjs` is absent from git checkouts. Action now automatically fetches `devsec-kit.mjs` + `SHA256SUMS.txt` from GitHub Releases into `$RUNNER_TEMP/zeroegress-cli`, performs atomic cross-platform SHA-256 verification (`sha256sum` / `shasum -a 256`), and appends a rich GFM summary card to `$GITHUB_STEP_SUMMARY` (`step-summary: 'true'`).
+  - **Free `--format markdown` Output (`packages/cli`):** Added GFM report formatting to both `pipeguard audit` (Posture Score/Grade, Nov 2026 spend/savings, top findings table) and `redactrail scan` (findings summary, residual risk verification, mode/format stats) for PR comments and CI Job Summaries.
+  - **Reproducible Performance Benchmarks (`scripts/benchmark.mjs`, `docs/benchmarks.md`, `README.md`):** Measured and published single-core Node 22 latencies (`2.04 ms` AI prompt tokenize, `3.63 ms` `.env` scrub, `16.38 ms` HAR 1.2 scrub, `2.91 ms` Dockerfile audit+autofix, `8.17 ms` multi-doc K8s, `9.17 ms` GHA RCE+cost+autofix, `1,237 ms` 5,000-line log).
+  - **Live CI Self-Test (`.github/workflows/ci.yml`):** Added `uses: ./` verification steps for both `pipeguard` and `redactrail` with `step-summary: 'true'`.
+- **Verification:** `pnpm build`, `pnpm typecheck`, `pnpm test` (`47/47` files, `390/390` tests), `pnpm build:commercial`, Track A zero-Gumroad check (`0` matches), PipeGuard Grade A (`100/100`) on all 5 workflows, RedacTrail `0` high findings on all docs/state, and live SHA-256 release bootstrap check verified end-to-end.
+- **Next Action:** Push `v1.2.0` + floating `v1`, verify green CI/Pages/Release, then launch legitimate external organic GitHub distribution (PRs to actively maintained security awesome-lists + GitHub Discussions Show & Tell + pre-commit hook integration).
+
 
 
 

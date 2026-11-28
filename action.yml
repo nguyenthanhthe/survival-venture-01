@@ -14,7 +14,7 @@ inputs:
     description: 'File, directory, or archive path to scan or audit'
     required: true
   format:
-    description: 'Report output format: text, json, sarif, junit, or html'
+    description: 'Report output format: text, json, markdown, sarif, junit, or html'
     required: false
     default: 'sarif'
   mode:
@@ -45,6 +45,10 @@ inputs:
     description: 'Optional file path to write the formatted report'
     required: false
     default: ''
+  step-summary:
+    description: 'Append a Markdown security & 2026 CI cost summary card to $GITHUB_STEP_SUMMARY (true/false)'
+    required: false
+    default: 'true'
   license-key:
     description: 'Optional offline ECDSA P-256 or Ed25519 license key for Pro features'
     required: false
@@ -75,32 +79,80 @@ runs:
         ZE_BASELINE: ${{ inputs.baseline }}
         ZE_MAX_COST: ${{ inputs.max-monthly-cost }}
         ZE_REPORT_OUT: ${{ inputs.report-out }}
+        ZE_STEP_SUMMARY: ${{ inputs.step-summary }}
         ZEROEGRESS_LICENSE_KEY: ${{ inputs.license-key }}
         ZE_ACTION_PATH: ${{ github.action_path }}
+        ZE_ACTION_REF: ${{ github.action_ref }}
       run: |
         set -euo pipefail
         CLI_BIN="${ZE_ACTION_PATH}/packages/cli/dist/cli.mjs"
         if [ ! -f "$CLI_BIN" ]; then
-          echo "Bundled CLI not found at $CLI_BIN" >&2
-          exit 2
+          CACHE_DIR="${RUNNER_TEMP:-/tmp}/zeroegress-cli"
+          mkdir -p "$CACHE_DIR"
+          CLI_BIN="${CACHE_DIR}/devsec-kit.mjs"
+          if [ ! -f "$CLI_BIN" ]; then
+            BASE_URL="https://github.com/nguyenthanhthe/survival-venture-01/releases/latest/download"
+            if [[ "$ZE_ACTION_REF" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+              BASE_URL="https://github.com/nguyenthanhthe/survival-venture-01/releases/download/${ZE_ACTION_REF}"
+            fi
+            TMP_BIN="${CLI_BIN}.tmp.$$"
+            curl -fsSL "${BASE_URL}/devsec-kit.mjs" -o "$TMP_BIN"
+            curl -fsSL "${BASE_URL}/SHA256SUMS.txt" -o "${CACHE_DIR}/SHA256SUMS.txt"
+            EXPECTED_HASH="$(awk '$2 == "devsec-kit.mjs" || $2 == "./devsec-kit.mjs" { print $1; exit }' "${CACHE_DIR}/SHA256SUMS.txt")"
+            if [ -z "$EXPECTED_HASH" ]; then
+              rm -f "$TMP_BIN"
+              echo "Missing devsec-kit.mjs checksum in SHA256SUMS.txt" >&2
+              exit 2
+            fi
+            if command -v sha256sum >/dev/null 2>&1; then
+              ACTUAL_HASH="$(sha256sum "$TMP_BIN" | awk '{ print $1 }')"
+            else
+              ACTUAL_HASH="$(shasum -a 256 "$TMP_BIN" | awk '{ print $1 }')"
+            fi
+            if [ "$EXPECTED_HASH" != "$ACTUAL_HASH" ]; then
+              rm -f "$TMP_BIN"
+              echo "SHA-256 checksum mismatch for devsec-kit.mjs" >&2
+              exit 2
+            fi
+            mv "$TMP_BIN" "$CLI_BIN"
+          fi
         fi
+
         ARGS=()
+        SUMMARY_ARGS=()
         if [ "$ZE_TOOL" = "redactrail" ]; then
           ARGS=(redactrail scan "$ZE_PATH" --format "$ZE_FORMAT" --mode "$ZE_MODE" --fail-on "$ZE_FAIL_ON")
+          SUMMARY_ARGS=(redactrail scan "$ZE_PATH" --format markdown --mode "$ZE_MODE" --fail-on none)
         elif [ "$ZE_TOOL" = "pipeguard" ]; then
           ARGS=(pipeguard audit "$ZE_PATH" --type "$ZE_TYPE" --format "$ZE_FORMAT" --fail-on "$ZE_FAIL_ON")
-          if [ -n "$ZE_BASELINE" ]; then ARGS+=(--baseline "$ZE_BASELINE"); fi
-          if [ -n "$ZE_MAX_COST" ]; then ARGS+=(--max-monthly-cost "$ZE_MAX_COST"); fi
+          SUMMARY_ARGS=(pipeguard audit "$ZE_PATH" --type "$ZE_TYPE" --format markdown --fail-on none)
+          if [ -n "$ZE_BASELINE" ]; then
+            ARGS+=(--baseline "$ZE_BASELINE")
+            SUMMARY_ARGS+=(--baseline "$ZE_BASELINE")
+          fi
+          if [ -n "$ZE_MAX_COST" ]; then
+            ARGS+=(--max-monthly-cost "$ZE_MAX_COST")
+            SUMMARY_ARGS+=(--max-monthly-cost "$ZE_MAX_COST")
+          fi
         else
           echo "Unsupported tool: $ZE_TOOL" >&2
           exit 2
         fi
-        if [ -n "$ZE_POLICY" ]; then ARGS+=(--policy "$ZE_POLICY"); fi
+        if [ -n "$ZE_POLICY" ]; then
+          ARGS+=(--policy "$ZE_POLICY")
+          SUMMARY_ARGS+=(--policy "$ZE_POLICY")
+        fi
         if [ -n "$ZE_REPORT_OUT" ]; then ARGS+=(--report-out "$ZE_REPORT_OUT"); fi
+
         set +e
         node "$CLI_BIN" "${ARGS[@]}"
         CODE=$?
         set -e
+
+        if [ "$ZE_STEP_SUMMARY" = "true" ] && [ -n "${GITHUB_STEP_SUMMARY:-}" ] && [ "$CODE" -ne 2 ]; then
+          node "$CLI_BIN" "${SUMMARY_ARGS[@]}" >> "$GITHUB_STEP_SUMMARY" || true
+        fi
+
         echo "exit-code=${CODE}" >> "$GITHUB_OUTPUT"
         echo "report-path=${ZE_REPORT_OUT}" >> "$GITHUB_OUTPUT"
         exit "$CODE"

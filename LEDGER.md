@@ -77,3 +77,13 @@
 - **Lesson:** Switched from multi-subagent orchestration to lean single-agent execution after user quota feedback, finishing M4–M6 cleanly; also avoided Chromium's O(N^2) CDP `Input.insertText` newline bottleneck on 5,000-line textarea payloads while preserving full 5,000-line Web Worker verification.
 - **Next Action:** Push durable milestone commit to `origin/main`; await owner completion of `CP-1` (public repo + GitHub Pages) and `CP-2`/`CP-3` (Cloudflare Pages + Polar.sh/Creem MoR checkout + production public key) to go live and cut `v1.0.0`.
 
+### Entry 007 — `2026-11-28T10:04:00Z` — CP-1 Completed Live, CI Green & Track C v1.0.0 Release
+- **Cost / Revenue Delta:** `$0.00` spend / `$0.00` revenue (Balance: `$0.00`).
+- **Live Operations Executed (Authorized via Owner Instruction):**
+  - Switched `nguyenthanhthe/survival-venture-01` to **PUBLIC**, configured homepage/description/10 discovery topics, and enabled GitHub Pages (`build_type: workflow`, HTTPS enforced) via `gh`.
+  - Fixed clean-checkout build ordering in `.github/workflows/ci.yml` (`pnpm build` before `pnpm typecheck`, commit `9c7da6b`, PipeGuard Grade A 100/100); both `CI Verify & Self-Dogfood` and `Deploy OSS Demo to GitHub Pages` succeeded on GitHub Actions.
+  - Verified live public Track A URL `https://nguyenthanhthe.github.io/survival-venture-01/` returning **HTTP 200** across all 11 pre-rendered routes + `sitemap.xml`, `robots.txt`, and `og/suite.svg`.
+  - Tagged and published `v1.0.0` (and floating `v1` Action tag) for Track C standalone CLI bundles + offline web archive + `SHA256SUMS.txt`.
+- **Remaining External Account / KYC Gates (Cannot Run in VM Without Owner Accounts):** `CP-2` (Cloudflare Pages account/token), `CP-3` (Polar.sh/Creem MoR KYC + off-repo production signing key custody), `CP-4` (GitHub Sponsors tax/payout web onboarding), `CP-5` (npm Trusted Publisher OIDC / Marketplace click-through).
+
+

@@ -6,23 +6,22 @@
 
 | ID | Gate | Priority | Est. Time | Status | Unlocks |
 |---|---|---|---|---|---|
-| **CP-1** | Make GitHub repo Public & enable GitHub Pages (Actions) | **P0 (Critical)** | ~1 min | `OPEN` | Live Track A OSS Demo (`https://nguyenthanhthe.github.io/survival-venture-01/`), unlimited public Actions mins, public Releases & Action reuse |
+| **CP-1** | Make GitHub repo Public & enable GitHub Pages (Actions) | **P0 (Critical)** | ~1 min | `COMPLETED` | Live Track A OSS Demo (`https://nguyenthanhthe.github.io/survival-venture-01/` — 11/11 routes HTTP 200), unlimited public Actions mins, public `v1.0.0` Releases & Action reuse |
 | **CP-2** | Connect repo to Cloudflare Pages Free (Track B) | **P1 (High)** | ~1 min | `OPEN` | 100% ToS-compliant `$0/mo` commercial SaaS storefront with unlimited bandwidth |
 | **CP-3** | Set up Polar.sh (or Creem/Gumroad) MoR + mint production keys | **P1 (High)** | ~2 min | `OPEN` | Real `$` revenue collection, automated VAT/sales tax compliance, live Pro/Team license pool |
 | **CP-4** | Enroll in GitHub Sponsors | **P2 (Optional)** | ~2 min | `OPEN` | `0%`-fee OSS funding rail compliant on GitHub Pages (`.github/FUNDING.yml`) |
-| **CP-5** | Configure npm Trusted Publisher (OIDC) / Marketplace Action | **P3 (Optional)** | ~2 min | `OPEN` | Direct `npmjs.com` CLI package publishing (interim distribution works via GitHub Releases) |
+| **CP-5** | Configure npm Trusted Publisher (OIDC) / Marketplace Action | **P3 (Optional)** | ~2 min | `OPEN` | Direct `npmjs.com` CLI package publishing (interim distribution live via GitHub Releases `v1.0.0`) |
 
 ---
 
-## CP-1 — Make Repository Public & Enable GitHub Pages (P0 — ~1 min)
+## CP-1 — Make Repository Public & Enable GitHub Pages (P0 — Completed)
 
-- **Status:** `OPEN`
-- **Why This Is an External Gate:** `nguyenthanhthe/survival-venture-01` is currently `PRIVATE` on a **GitHub Free** account (verified via `HTTP 403` on `/rulesets` and `HTTP 404` on `/pages`). GitHub Free requires a **public** repository to enable GitHub Pages, public Releases, unlimited public Actions minutes, and reusable Action consumption (`uses: nguyenthanhthe/survival-venture-01@v1`). Changing a private repository to public requires owner governance review.
-- **Exact 1-Minute Action:**
-  1. Confirm zero private keys or sensitive logs exist in the repository (our repo contains zero production secrets; only labeled `dev-test` test keys).
-  2. Open `https://github.com/nguyenthanhthe/survival-venture-01/settings` → **Danger Zone** → **Change repository visibility** → **Change to public**.
-  3. Open `https://github.com/nguyenthanhthe/survival-venture-01/settings/pages` → **Build and deployment** → **Source** = **GitHub Actions**.
-- **Unblocked Parallel Engineering Proceeding Right Now:** Full 11-route static prerender build under `/survival-venture-01/`, `.github/workflows/deploy-pages.yml`, and local HTTP-200 + strict CSP Playwright E2E verification.
+- **Status:** `COMPLETED` (`2026-11-28T10:03:22Z`, executed via `gh` CLI upon explicit owner authorization).
+- **Verified Outcomes:**
+  1. Repository `nguyenthanhthe/survival-venture-01` switched to `PUBLIC` with homepage, description, and discovery topics configured.
+  2. GitHub Pages enabled with `build_type: workflow` and `https_enforced: true`.
+  3. `Deploy OSS Demo to GitHub Pages` and `CI Verify & Self-Dogfood` both succeeded; all 11 pre-rendered routes + `sitemap.xml`, `robots.txt`, and `og/suite.svg` verified **HTTP 200** at `https://nguyenthanhthe.github.io/survival-venture-01/`.
+  4. Track C `v1.0.0` / `v1` release & reusable GitHub Action (`uses: nguyenthanhthe/survival-venture-01@v1`) unlocked.
 
 ---
 

@@ -2,7 +2,7 @@
   "venture_id": "survival-venture-01",
   "venture_name": "ZeroEgress DevSec Suite",
   "started_at": "2026-11-27T15:41:49Z",
-  "updated_at": "2026-11-28T08:52:00Z",
+  "updated_at": "2026-11-28T10:04:00Z",
   "runway_days_total": 30,
   "runway_expires_at": "2026-12-27T15:41:49Z",
   "day_number": 1,
@@ -14,8 +14,8 @@
       "mode": "oss-demo",
       "base_path": "/survival-venture-01/",
       "target_url": "https://nguyenthanhthe.github.io/survival-venture-01/",
-      "live_url": null,
-      "status": "blocked_by_cp1",
+      "live_url": "https://nguyenthanhthe.github.io/survival-venture-01/",
+      "status": "live",
       "tos_scope": "OSS docs, free interactive client-side tools, GitHub Sponsors links only"
     },
     "track_b_cloudflare_pages": {
@@ -27,11 +27,12 @@
       "tos_scope": "Commercial Pro/Team checkout (Polar.sh/Creem/Gumroad), offline license activation, B2B invoice generator"
     },
     "track_c_github_releases": {
-      "status": "ready_for_release_tag",
+      "status": "live_v1.0.0",
       "artifacts": [
+        "devsec-kit.mjs",
         "redactrail.mjs",
         "pipeguard.mjs",
-        "zeroegress-offline-web.zip",
+        "zeroegress-offline-web.tar.gz",
         "SHA256SUMS.txt"
       ]
     }
@@ -42,13 +43,13 @@
       "name": "RedacTrail",
       "role": "primary_flagship",
       "weighted_score": 4.89,
-      "status": "ready_for_launch",
+      "status": "live_oss_demo",
       "live_url": "https://nguyenthanhthe.github.io/survival-venture-01/redactrail/",
       "target_urls": {
         "track_a_oss_demo": "https://nguyenthanhthe.github.io/survival-venture-01/redactrail/",
         "track_b_commercial": "pending:CP-2"
       },
-      "live_verified": false,
+      "live_verified": true,
       "metrics": {
         "gh_views_14d": 0,
         "gh_unique_visitors_14d": 0,
@@ -65,13 +66,13 @@
       "name": "PipeGuard",
       "role": "complementary_bet",
       "weighted_score": 4.75,
-      "status": "ready_for_launch",
+      "status": "live_oss_demo",
       "live_url": "https://nguyenthanhthe.github.io/survival-venture-01/pipeguard/",
       "target_urls": {
         "track_a_oss_demo": "https://nguyenthanhthe.github.io/survival-venture-01/pipeguard/",
         "track_b_commercial": "pending:CP-2"
       },
-      "live_verified": false,
+      "live_verified": true,
       "metrics": {
         "gh_views_14d": 0,
         "gh_unique_visitors_14d": 0,
@@ -98,9 +99,9 @@
       "id": "CP-1",
       "title": "Make repository public & enable GitHub Pages (Source: GitHub Actions)",
       "priority": "P0",
-      "status": "open",
+      "status": "completed",
       "estimated_human_minutes": 1,
-      "blocks": "Public Track A OSS Demo URL, unlimited public Actions minutes, public GitHub Releases & Action reuse"
+      "blocks": "Completed 2026-11-28T10:03Z — Track A live at https://nguyenthanhthe.github.io/survival-venture-01/ (11/11 routes HTTP 200) and Track C v1.0.0 release active"
     },
     {
       "id": "CP-2",
@@ -108,7 +109,7 @@
       "priority": "P1",
       "status": "open",
       "estimated_human_minutes": 1,
-      "blocks": "Live Track B ToS-compliant $0 commercial SaaS deployment"
+      "blocks": "Live Track B ToS-compliant $0 commercial SaaS deployment (requires external Cloudflare account OAuth / API token not present in VM)"
     },
     {
       "id": "CP-3",
@@ -116,7 +117,7 @@
       "priority": "P1",
       "status": "open",
       "estimated_human_minutes": 2,
-      "blocks": "Real customer Pro/Team checkout revenue & production license key pool (Lemon Squeezy rejected: closed Nov 16, 2026)"
+      "blocks": "Real customer Pro/Team checkout revenue & off-repo production license key pool (requires human KYC/banking & local private-key custody; Lemon Squeezy rejected: closed Nov 16, 2026)"
     },
     {
       "id": "CP-4",
@@ -124,7 +125,7 @@
       "priority": "P2",
       "status": "open",
       "estimated_human_minutes": 2,
-      "blocks": "Live GitHub Sponsors button & Track A OSS donation rail"
+      "blocks": "Live GitHub Sponsors button & Track A OSS donation rail (requires human tax/payout enrollment via github.com/sponsors/accounts)"
     },
     {
       "id": "CP-5",
@@ -132,9 +133,9 @@
       "priority": "P3",
       "status": "open",
       "estimated_human_minutes": 2,
-      "blocks": "Direct npmjs.com registry publishing (unblocked interim distribution via GitHub Releases ESM bundles)"
+      "blocks": "Direct npmjs.com registry publishing (no npm login in VM; interim CLI distribution live via GitHub Releases v1.0.0)"
     }
   ],
-  "last_verified_commit": "088e68b",
-  "next_action": "Await owner completion of CP-1 (public repo + GitHub Pages) and CP-2/CP-3 (Cloudflare Pages + Polar.sh/Creem MoR checkout + offline production license keypair) to activate live Track A/B URLs and publish v1.0.0 release."
+  "last_verified_commit": "9c7da6b",
+  "next_action": "Track A (https://nguyenthanhthe.github.io/survival-venture-01/) and Track C (v1.0.0 Release + Action) are live; await owner account/KYC setup for CP-2 (Cloudflare Pages) and CP-3 (Polar.sh/Creem MoR + off-repo prod keypair) to turn on paid checkout."
 }

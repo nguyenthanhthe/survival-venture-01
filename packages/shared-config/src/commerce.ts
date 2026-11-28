@@ -47,6 +47,21 @@ export const DEFAULT_CHECKOUT_URLS: Readonly<CheckoutUrls> = Object.freeze({
   suiteTeam: '',
 });
 
+/**
+ * Live Track B (Cloudflare Pages commercial mode ONLY) Gumroad Merchant-of-Record checkout links.
+ * Never injected into Track A (oss-demo / GitHub Pages) builds.
+ */
+export const COMMERCIAL_DEFAULT_PROVIDER: Exclude<CommerceProvider, 'unconfigured'> = 'gumroad';
+
+export const COMMERCIAL_CHECKOUT_URLS: Readonly<CheckoutUrls> = Object.freeze({
+  redactrailPro: 'https://toanhinh.gumroad.com/l/redactrail-pro',
+  redactrailTeam: 'https://toanhinh.gumroad.com/l/redactrail-team',
+  pipeguardPro: 'https://toanhinh.gumroad.com/l/pipeguard-pro',
+  pipeguardTeam: 'https://toanhinh.gumroad.com/l/pipeguard-team',
+  suitePro: 'https://toanhinh.gumroad.com/l/zeroegress-suite-pro',
+  suiteTeam: 'https://toanhinh.gumroad.com/l/zeroegress-suite-team',
+});
+
 export const DEFAULT_COMMERCE_CONFIG: Readonly<CommerceConfig> = Object.freeze({
   mode: 'oss-demo',
   provider: 'unconfigured',

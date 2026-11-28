@@ -57,6 +57,14 @@ jobs:
         env:
           VITE_DEPLOY_MODE: commercial
           VITE_BASE_PATH: /
+          VITE_SITE_ORIGIN: https://zeroegress-devsec-suite.pages.dev
+          VITE_COMMERCE_PROVIDER: gumroad
+          VITE_CHECKOUT_REDACTRAIL_PRO: https://toanhinh.gumroad.com/l/redactrail-pro
+          VITE_CHECKOUT_REDACTRAIL_TEAM: https://toanhinh.gumroad.com/l/redactrail-team
+          VITE_CHECKOUT_PIPEGUARD_PRO: https://toanhinh.gumroad.com/l/pipeguard-pro
+          VITE_CHECKOUT_PIPEGUARD_TEAM: https://toanhinh.gumroad.com/l/pipeguard-team
+          VITE_CHECKOUT_SUITE_PRO: https://toanhinh.gumroad.com/l/zeroegress-suite-pro
+          VITE_CHECKOUT_SUITE_TEAM: https://toanhinh.gumroad.com/l/zeroegress-suite-team
         run: pnpm build:commercial
 
       - name: Publish to Cloudflare Pages

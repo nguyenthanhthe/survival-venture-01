@@ -1,5 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
+  COMMERCIAL_CHECKOUT_URLS,
+  COMMERCIAL_DEFAULT_PROVIDER,
   DEFAULT_BASE_PATH,
   getRouteMeta,
   matchRouteMeta,
@@ -27,22 +29,35 @@ export function App() {
     [],
   );
 
-  const commerce = useMemo(
-    () =>
-      resolveCommerceConfig({
-        VITE_DEPLOY_MODE: import.meta.env.VITE_DEPLOY_MODE,
-        VITE_COMMERCE_PROVIDER: import.meta.env.VITE_COMMERCE_PROVIDER,
-        VITE_SPONSORS_URL: import.meta.env.VITE_SPONSORS_URL,
-        VITE_PRO_REQUEST_ISSUE_URL: import.meta.env.VITE_PRO_REQUEST_ISSUE_URL,
-        VITE_CHECKOUT_REDACTRAIL_PRO: import.meta.env.VITE_CHECKOUT_REDACTRAIL_PRO,
-        VITE_CHECKOUT_REDACTRAIL_TEAM: import.meta.env.VITE_CHECKOUT_REDACTRAIL_TEAM,
-        VITE_CHECKOUT_PIPEGUARD_PRO: import.meta.env.VITE_CHECKOUT_PIPEGUARD_PRO,
-        VITE_CHECKOUT_PIPEGUARD_TEAM: import.meta.env.VITE_CHECKOUT_PIPEGUARD_TEAM,
-        VITE_CHECKOUT_SUITE_PRO: import.meta.env.VITE_CHECKOUT_SUITE_PRO,
-        VITE_CHECKOUT_SUITE_TEAM: import.meta.env.VITE_CHECKOUT_SUITE_TEAM,
-      }),
-    [],
-  );
+  const commerce = useMemo(() => {
+    const isCommercialBuild = import.meta.env.VITE_DEPLOY_MODE === 'commercial';
+    return resolveCommerceConfig({
+      VITE_DEPLOY_MODE: import.meta.env.VITE_DEPLOY_MODE,
+      VITE_COMMERCE_PROVIDER:
+        import.meta.env.VITE_COMMERCE_PROVIDER ||
+        (isCommercialBuild ? COMMERCIAL_DEFAULT_PROVIDER : undefined),
+      VITE_SPONSORS_URL: import.meta.env.VITE_SPONSORS_URL,
+      VITE_PRO_REQUEST_ISSUE_URL: import.meta.env.VITE_PRO_REQUEST_ISSUE_URL,
+      VITE_CHECKOUT_REDACTRAIL_PRO:
+        import.meta.env.VITE_CHECKOUT_REDACTRAIL_PRO ||
+        (isCommercialBuild ? COMMERCIAL_CHECKOUT_URLS.redactrailPro : undefined),
+      VITE_CHECKOUT_REDACTRAIL_TEAM:
+        import.meta.env.VITE_CHECKOUT_REDACTRAIL_TEAM ||
+        (isCommercialBuild ? COMMERCIAL_CHECKOUT_URLS.redactrailTeam : undefined),
+      VITE_CHECKOUT_PIPEGUARD_PRO:
+        import.meta.env.VITE_CHECKOUT_PIPEGUARD_PRO ||
+        (isCommercialBuild ? COMMERCIAL_CHECKOUT_URLS.pipeguardPro : undefined),
+      VITE_CHECKOUT_PIPEGUARD_TEAM:
+        import.meta.env.VITE_CHECKOUT_PIPEGUARD_TEAM ||
+        (isCommercialBuild ? COMMERCIAL_CHECKOUT_URLS.pipeguardTeam : undefined),
+      VITE_CHECKOUT_SUITE_PRO:
+        import.meta.env.VITE_CHECKOUT_SUITE_PRO ||
+        (isCommercialBuild ? COMMERCIAL_CHECKOUT_URLS.suitePro : undefined),
+      VITE_CHECKOUT_SUITE_TEAM:
+        import.meta.env.VITE_CHECKOUT_SUITE_TEAM ||
+        (isCommercialBuild ? COMMERCIAL_CHECKOUT_URLS.suiteTeam : undefined),
+    });
+  }, []);
 
   const resolveCurrentRoute = useCallback((): SuiteRoute => {
     const matched = matchRouteMeta(window.location.pathname, basePath);

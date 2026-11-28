@@ -21,6 +21,8 @@ export { normalizeBasePath, withBase, stripBase, buildCanonicalUrl } from './bas
 export {
   DEFAULT_CHECKOUT_URLS,
   DEFAULT_COMMERCE_CONFIG,
+  COMMERCIAL_DEFAULT_PROVIDER,
+  COMMERCIAL_CHECKOUT_URLS,
   sanitizeHttpsUrl,
   isBlockedCheckoutHost,
   sanitizeCheckoutUrl,

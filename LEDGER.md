@@ -93,5 +93,13 @@
   - **CP-3 Offline Production Keys Completed:** Generated offline ES256 keypair (`kid: prod-k1`) strictly outside Git in an owner-only local vault, minted & cryptographically verified 600 production license keys across all 6 Pro/Team SKUs (100/SKU), committed ONLY the public JWK (zero private coordinate `d`) to `PROD_PUBLIC_KEYS` in `packages/shared-license/src/publicKeys.ts`, and verified `71/71` license & config tests pass.
 - **Remaining Strict Web-KYC / Account-Auth Gates:** Polar.sh/Creem MoR KYC + 6 checkout URLs (`CP-3`), optional `CLOUDFLARE_API_TOKEN` for CI auto-redeploy (`CP-2` automation), GitHub Sponsors tax/payout onboarding (`CP-4`), and npmjs.com OIDC Trusted Publisher + Marketplace Developer Agreement click-through (`CP-5`).
 
+### Entry 009 — `2026-11-28T11:43:00Z` — CP-3 Completed Live: All 6 Gumroad MoR Checkout SKUs Wired to Track B
+- **Cost / Revenue Delta:** `$0.00` spend / `$0.00` revenue (Balance: `$0.00`).
+- **Live Revenue Rail Activated (Zero-Human Fulfillment):**
+  - Published all 6 one-time perpetual SKUs on Gumroad MoR (`https://toanhinh.gumroad.com/l/{redactrail-pro,redactrail-team,pipeguard-pro,pipeguard-team,zeroegress-suite-pro,zeroegress-suite-team}`) with owner payout configured and instant offline `prod-k1` ECDSA P-256 license key delivery (`LICENSE-AND-ACTIVATION.md`) + direct Web Studio content buttons on every SKU.
+  - Added `COMMERCIAL_CHECKOUT_URLS` and `COMMERCIAL_DEFAULT_PROVIDER = 'gumroad'` in `packages/shared-config/src/commerce.ts`, wired strictly behind `import.meta.env.VITE_DEPLOY_MODE === 'commercial'` in `apps/web/src/App.tsx` (Vite dead-code eliminates all MoR URLs from Track A `oss-demo` GitHub Pages builds for 100% ToS compliance) and mirrored in `.github/workflows/deploy-cloudflare.yml` + Cloudflare Pages `env_vars`.
+  - Redeployed Track B commercial bundle live to `https://zeroegress-devsec-suite.pages.dev/` with live Gumroad checkout CTAs active across all 6 SKUs.
+- **Unblocked Autonomous Runway:** All P0/P1 revenue gates (`CP-1`, `CP-2`, `CP-3`) are now **COMPLETED**; only optional P2/P3 nice-to-haves (`CP-4` GitHub Sponsors, `CP-5` npm OIDC) remain. Remote survival agent can operate 100% autonomously on growth, SEO, product velocity, and distribution.
+
 
 

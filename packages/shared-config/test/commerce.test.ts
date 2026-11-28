@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
+  COMMERCIAL_CHECKOUT_URLS,
+  COMMERCIAL_DEFAULT_PROVIDER,
   createCommerceConfig,
   DEFAULT_CHECKOUT_URLS,
   DEFAULT_COMMERCE_CONFIG,
@@ -251,5 +253,26 @@ describe('@suite/config commerce', () => {
 
     const defaultCall = resolveCommerceConfig();
     expect(defaultCall.mode).toBe('oss-demo');
+  });
+
+  it('activates all 6 Gumroad MoR SKUs from COMMERCIAL_CHECKOUT_URLS in commercial mode only', () => {
+    const liveCfg = createCommerceConfig({
+      mode: 'commercial',
+      provider: COMMERCIAL_DEFAULT_PROVIDER,
+      checkoutUrls: COMMERCIAL_CHECKOUT_URLS,
+    });
+    expect(liveCfg.provider).toBe('gumroad');
+    expect(hasLiveCheckout(liveCfg)).toBe(true);
+    for (const sku of Object.keys(COMMERCIAL_CHECKOUT_URLS) as Array<keyof typeof COMMERCIAL_CHECKOUT_URLS>) {
+      expect(getCheckoutUrl(liveCfg, sku)).toBe(COMMERCIAL_CHECKOUT_URLS[sku]);
+    }
+
+    const ossBlocked = createCommerceConfig({
+      mode: 'oss-demo',
+      provider: COMMERCIAL_DEFAULT_PROVIDER,
+      checkoutUrls: COMMERCIAL_CHECKOUT_URLS,
+    });
+    expect(hasLiveCheckout(ossBlocked)).toBe(false);
+    expect(getCheckoutUrl(ossBlocked, 'suitePro')).toBeNull();
   });
 });

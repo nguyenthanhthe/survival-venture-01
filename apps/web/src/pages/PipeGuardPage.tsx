@@ -23,7 +23,7 @@ import {
   type PipeGuardSampleId,
   type Severity,
 } from '@suite/pipeguard-core';
-import type { SuiteRoute } from '@suite/config';
+import { getRouteMeta, type SuiteRoute } from '@suite/config';
 import { downloadBinaryFile, downloadTextFile } from '../lib/download';
 import { hasProAccess, type ActiveLicenseState } from '../lib/licenseStore';
 import {
@@ -940,6 +940,18 @@ export function PipeGuardPage({ route, license, onRequirePro }: PipeGuardPagePro
               >
                 Apply Fix to Editor
               </button>
+              {autofixResult && autofixResult.changed && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    void navigator.clipboard?.writeText(autofixResult.diff).catch(() => {});
+                    setStatusNotice('Copied unified git-apply auto-fix diff to clipboard.');
+                  }}
+                  className="px-3 py-1.5 rounded-lg border border-slate-700 bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-semibold cursor-pointer"
+                >
+                  Copy Diff
+                </button>
+              )}
             </div>
           </div>
 
@@ -1027,6 +1039,25 @@ export function PipeGuardPage({ route, license, onRequirePro }: PipeGuardPagePro
           </div>
         </div>
       </section>
+
+      {getRouteMeta(route).faqItems.length > 0 && (
+        <section className="rounded-xl border border-slate-800 bg-slate-900/50 p-5 space-y-3">
+          <h2 className="text-sm font-bold text-white">Frequently Asked Questions</h2>
+          <div className="space-y-2">
+            {getRouteMeta(route).faqItems.map((faq) => (
+              <details
+                key={faq.question}
+                className="rounded-lg border border-slate-800 bg-slate-950/70 px-3.5 py-2.5 text-xs"
+              >
+                <summary className="font-semibold text-slate-200 cursor-pointer">
+                  {faq.question}
+                </summary>
+                <p className="mt-2 text-slate-400 leading-relaxed">{faq.answer}</p>
+              </details>
+            ))}
+          </div>
+        </section>
+      )}
     </div>
   );
 }

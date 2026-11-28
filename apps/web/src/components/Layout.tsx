@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import {
+  getCheckoutUrl,
   REPO_URL,
   STRICT_META_CSP,
   SUITE_NAME,
@@ -354,6 +355,76 @@ export function Layout({
                   ? `Active: ${license.result.payload.prod} ${license.result.payload.tier.toUpperCase()} (${license.result.algorithm}${license.result.isDemoKey ? ', dev-test demo key' : ''}) — ${license.result.payload.seats} seat(s)`
                   : 'No active Pro license. Free single-file tools remain unlocked.')}
             </div>
+
+            {commerce.mode === 'commercial' ? (
+              <div className="rounded-lg border border-cyan-800/60 bg-cyan-950/30 p-3.5 space-y-2.5">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <span className="text-xs font-bold text-cyan-200">
+                    Need a Perpetual Offline License Key? (Instant Delivery)
+                  </span>
+                  <a
+                    href={withBase('/pricing/', basePath)}
+                    onClick={(e) => {
+                      if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
+                      e.preventDefault();
+                      onSetLicenseModalOpen(false);
+                      onNavigate('/pricing/');
+                    }}
+                    className="text-[11px] font-semibold text-cyan-300 hover:underline"
+                  >
+                    Compare All 6 Plans &amp; B2B Invoice →
+                  </a>
+                </div>
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 text-xs">
+                  {getCheckoutUrl(commerce, 'redactrailPro') && (
+                    <a
+                      href={getCheckoutUrl(commerce, 'redactrailPro')!}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="text-center py-1.5 px-2.5 rounded-md bg-emerald-700 hover:bg-emerald-600 text-white font-semibold"
+                    >
+                      RedacTrail Pro ($29)
+                    </a>
+                  )}
+                  {getCheckoutUrl(commerce, 'pipeguardPro') && (
+                    <a
+                      href={getCheckoutUrl(commerce, 'pipeguardPro')!}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="text-center py-1.5 px-2.5 rounded-md bg-cyan-700 hover:bg-cyan-600 text-white font-semibold"
+                    >
+                      PipeGuard Pro ($39)
+                    </a>
+                  )}
+                  {getCheckoutUrl(commerce, 'suitePro') && (
+                    <a
+                      href={getCheckoutUrl(commerce, 'suitePro')!}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="text-center py-1.5 px-2.5 rounded-md bg-indigo-600 hover:bg-indigo-500 text-white font-semibold"
+                    >
+                      Suite Bundle ($59)
+                    </a>
+                  )}
+                </div>
+              </div>
+            ) : (
+              <div className="text-[11px] text-slate-400 flex flex-wrap items-center justify-between gap-2">
+                <span>Use &ldquo;Load Demo Pro Key&rdquo; to evaluate every Pro workflow offline.</span>
+                <a
+                  href={withBase('/pricing/', basePath)}
+                  onClick={(e) => {
+                    if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
+                    e.preventDefault();
+                    onSetLicenseModalOpen(false);
+                    onNavigate('/pricing/');
+                  }}
+                  className="text-emerald-300 font-semibold hover:underline"
+                >
+                  View Plans →
+                </a>
+              </div>
+            )}
           </div>
         </div>
       )}

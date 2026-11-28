@@ -24,7 +24,7 @@ import {
   type SampleId,
   type ScanResult,
 } from '@suite/redactrail-core';
-import type { SuiteRoute } from '@suite/config';
+import { getRouteMeta, type SuiteRoute } from '@suite/config';
 import { downloadBinaryFile, downloadTextFile } from '../lib/download';
 import { hasProAccess, type ActiveLicenseState } from '../lib/licenseStore';
 import { runRtBatchFiles, runRtBatchZip, runRtScan, warmWorker } from '../lib/workerClient';
@@ -724,15 +724,29 @@ export function RedacTrailPage({ route, license, onRequirePro }: RedacTrailPageP
         </div>
 
         <div className="space-y-1.5">
-          <div className="flex items-center justify-between text-xs text-slate-400">
+          <div className="flex items-center justify-between gap-2 text-xs text-slate-400">
             <label htmlFor="rt-output" className="font-semibold text-emerald-300">
               Sanitized Output
             </label>
-            <span>
-              {scanResult
-                ? `${scanResult.summary.enabledFindings}/${scanResult.summary.totalFindings} redacted`
-                : 'Ready'}
-            </span>
+            <div className="flex items-center gap-2">
+              <span>
+                {scanResult
+                  ? `${scanResult.summary.enabledFindings}/${scanResult.summary.totalFindings} redacted`
+                  : 'Ready'}
+              </span>
+              {scanResult && scanResult.sanitized.length > 0 && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    void navigator.clipboard?.writeText(scanResult.sanitized).catch(() => {});
+                    setStatusNotice('Copied sanitized output to clipboard (100% locally).');
+                  }}
+                  className="px-2 py-0.5 rounded border border-emerald-700/60 bg-emerald-950/60 hover:bg-emerald-900/60 text-[11px] font-semibold text-emerald-200 cursor-pointer"
+                >
+                  Copy Output
+                </button>
+              )}
+            </div>
           </div>
           <textarea
             id="rt-output"
@@ -1079,6 +1093,25 @@ export function RedacTrailPage({ route, license, onRequirePro }: RedacTrailPageP
           </div>
         </div>
       </section>
+
+      {getRouteMeta(route).faqItems.length > 0 && (
+        <section className="rounded-xl border border-slate-800 bg-slate-900/50 p-5 space-y-3">
+          <h2 className="text-sm font-bold text-white">Frequently Asked Questions</h2>
+          <div className="space-y-2">
+            {getRouteMeta(route).faqItems.map((faq) => (
+              <details
+                key={faq.question}
+                className="rounded-lg border border-slate-800 bg-slate-950/70 px-3.5 py-2.5 text-xs"
+              >
+                <summary className="font-semibold text-slate-200 cursor-pointer">
+                  {faq.question}
+                </summary>
+                <p className="mt-2 text-slate-400 leading-relaxed">{faq.answer}</p>
+              </details>
+            ))}
+          </div>
+        </section>
+      )}
     </div>
   );
 }

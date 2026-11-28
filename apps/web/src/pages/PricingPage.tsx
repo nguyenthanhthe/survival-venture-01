@@ -85,7 +85,21 @@ export function PricingPage({ commerce, onOpenLicenseModal }: PricingPageProps) 
           license is verified 100% offline via WebCrypto ECDSA P-256 (<code>ZS1.*</code>) or Ed25519 (
           <code>ZS1E.*</code>).
         </p>
-        {!isCommercial && (
+        {isCommercial ? (
+          <div className="rounded-lg border border-cyan-700/50 bg-cyan-950/40 p-3.5 text-xs text-cyan-100 flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <strong>Instant Automated Fulfillment:</strong> Every Pro &amp; Team purchase immediately delivers a
+              cryptographically signed offline <code>ZS1.*</code> perpetual license key (no subscriptions, works
+              in air-gapped CI &amp; offline browsers).
+            </div>
+            <a
+              href="#b2b-invoice"
+              className="px-3 py-1.5 rounded-md border border-cyan-500/60 bg-cyan-900/60 hover:bg-cyan-800/70 text-cyan-100 font-semibold whitespace-nowrap"
+            >
+              Need an Expense Invoice? ↓
+            </a>
+          </div>
+        ) : (
           <div className="rounded-lg border border-emerald-700/50 bg-emerald-950/40 p-3 text-xs text-emerald-200">
             <strong>OSS Demo Track (GitHub Pages):</strong> This deployment hosts open-source tools,
             interactive Demo Pro preview, and{' '}
@@ -229,7 +243,7 @@ export function PricingPage({ commerce, onOpenLicenseModal }: PricingPageProps) 
         </table>
       </section>
 
-      <section className="rounded-xl border border-slate-800 bg-slate-900/70 p-6 space-y-5">
+      <section id="b2b-invoice" className="rounded-xl border border-slate-800 bg-slate-900/70 p-6 space-y-5">
         <div>
           <h2 className="text-xl font-bold text-white">Self-Serve B2B Printable Invoice Generator</h2>
           <p className="text-xs text-slate-400 mt-1">

@@ -109,9 +109,11 @@ export function App() {
   }, [currentRoute]);
 
   const handleNavigate = useCallback(
-    (route: SuiteRoute) => {
-      const targetUrl = withBase(route, basePath);
-      if (window.location.pathname !== targetUrl) {
+    (route: SuiteRoute, hash?: string) => {
+      const normalizedHash = hash ? (hash.startsWith('#') ? hash : `#${hash}`) : '';
+      const targetPath = withBase(route, basePath);
+      const targetUrl = `${targetPath}${normalizedHash}`;
+      if (window.location.pathname !== targetPath || window.location.hash !== normalizedHash) {
         window.history.pushState(null, '', targetUrl);
       }
       setCurrentRoute(route);
@@ -153,7 +155,7 @@ export function App() {
 
   const renderPage = () => {
     if (currentRoute === '/') {
-      return <HomePage basePath={basePath} onNavigate={handleNavigate} />;
+      return <HomePage basePath={basePath} commerce={commerce} onNavigate={handleNavigate} />;
     }
     if (currentRoute.startsWith('/redactrail/')) {
       return (

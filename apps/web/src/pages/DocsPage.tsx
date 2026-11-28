@@ -44,8 +44,11 @@ sha256sum -c --ignore-missing SHA256SUMS.txt
 # RedacTrail: sanitize HAR/logs/.env and emit SARIF 2.1.0
 node redactrail.mjs scan sample.env --mode mask --out clean.env --format sarif --report-out rt.sarif
 
+# RedacTrail: convert a browser .har capture into sanitized cURL commands (4xx/5xx errors only)
+node redactrail.mjs scan capture.har --format curl --errors-only --fail-on none
+
 # RedacTrail: rehydrate an AI response using a local or AES-256-GCM encrypted vault
-node redactrail.mjs rehydrate --input reply.txt --vault session.vault.json --passphrase "your-passphrase"
+node redactrail.mjs rehydrate --input reply.txt --vault session.vault.json --passphrase "$VAULT_PASSPHRASE"
 
 # PipeGuard: audit GitHub Actions with Nov 2026 cost simulator, deterministic autofix & budget gate
 node pipeguard.mjs audit .github/workflows/ci.yml --runs-per-month 1000 --avg-seconds 65 --autofix --out ci.fixed.yml

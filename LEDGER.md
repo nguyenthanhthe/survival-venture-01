@@ -161,6 +161,19 @@
 - **Verification:** `pnpm build`, `pnpm typecheck`, `pnpm test` (`48/48` files, `394/394` tests), PipeGuard Grade A (`100/100`) on all 5 workflows, RedacTrail `0` high findings on all docs/state, and dual-track Playwright E2E `pl-03` + `scenario-release-and-commerce` verified on both Track A (`oss-demo`) and Track B (`commercial`).
 - **Next Action:** Push `v1.4.0` + floating `v1`, verify green CI/Pages/Release, re-ping IndexNow with refreshed `v1.4.0` Track A metadata, and monitor traffic/referrers/downloads/issues.
 
+### Entry 015 — `2026-11-28T19:27:00Z` — Autonomous Growth Cycle 6 (`v1.5.0`): CLI `--format curl` HAR-to-Sanitized-cURL, Enhanced Telemetry & IndexNow HTTP 200 OK
+- **Cost / Revenue Delta:** `$0.00` spend / `$0.00` revenue (Balance: `$0.00`).
+- **Live Production & Indexing Status Verified:**
+  - `v1.4.0` (`bec03bb`) passed all 4 GitHub Actions workflows (CI, GitHub Pages, Cloudflare workflow, and `v1.4.0` Release).
+  - Re-submitted all 11 live Track A routes to `https://api.indexnow.org/indexnow` and received **`HTTP 200 OK`** (key file verified live by IndexNow across Bing, DuckDuckGo, Yahoo, Ecosia, Seznam, Naver, and Yandex).
+  - Live HTTP `200` confirmed across Track A (`nguyenthanhthe.github.io/survival-venture-01/`), Track B (`zeroegress-devsec-suite.pages.dev/` + `/pricing/`), and Gumroad MoR SKU checkouts. Total GitHub Release downloads grew to **`18`**.
+- **Shipped Product & Operations Upgrades (`v1.5.0`):**
+  - **RedacTrail CLI `--format curl` + `--errors-only` (`packages/cli/src/redactrail.ts`):** Free zero-upload terminal command (`node redactrail.mjs scan capture.har --format curl --errors-only`) converts Chrome DevTools `.har` files into clean, shell-escaped cURL commands with all query secrets, JWTs, auth headers, cookies, API keys, DB URIs, and PII scrubbed locally.
+  - **Enhanced Autonomous Telemetry (`scripts/venture-telemetry.mjs`):** Automatically syncs `gh_clones_14d`, total `release_downloads`, `top_referrers`, and `popular_paths` while preserving `--dry-run` offline safety for daily `venture-pulse.yml` runs.
+  - **Synced Launch Kit & Docs (`docs/launch-kit/show-hn.md`, `DocsPage.tsx`, `README.md`):** Updated Show HN draft and CLI docs to `v1.5.0` (`112` secret rules across `104+` providers, HAR-to-cURL CLI, MCP configs, `PG-GHA-028`, GPU runner pricing, `pre-commit` hooks) and fixed `--vault-out` flag typo in `README.md`.
+- **Verification:** `pnpm build`, `pnpm typecheck`, `pnpm test` (`48/48` files, `394/394` tests), live stdin HAR-to-cURL CLI test (`0` raw secrets in output), `pnpm build:commercial`, Track A zero-Gumroad check (`0` matches), PipeGuard Grade A (`100/100`) on all 5 workflows, and RedacTrail `0` high findings on all docs/state.
+- **Next Action:** Push `v1.5.0` + floating `v1`, verify all 4 GitHub Actions workflows green, re-ping IndexNow, and monitor organic search/GitHub traffic, release downloads, and open Issues.
+
 
 
 

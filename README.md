@@ -48,7 +48,10 @@ sha256sum -c --ignore-missing SHA256SUMS.txt
 
 ```bash
 # Sanitize a production HAR trace or incident log and emit SARIF 2.1.0 or Markdown PR summary
-node redactrail.mjs scan incident.har --mode tokenize --out incident.clean.har --vault session.vault.json --format sarif --report-out redactrail.sarif
+node redactrail.mjs scan incident.har --mode tokenize --out incident.clean.har --vault-out session.vault.json --format sarif --report-out redactrail.sarif
+
+# Convert a Chrome DevTools .har trace into sanitized cURL commands (4xx/5xx errors only, 0 uploads)
+node redactrail.mjs scan incident.har --format curl --errors-only --fail-on none
 
 # Rehydrate an LLM reply locally using your plain or AES-256-GCM encrypted vault
 node redactrail.mjs rehydrate --input llm-reply.txt --vault session.vault.json --passphrase "$VAULT_PASSPHRASE"

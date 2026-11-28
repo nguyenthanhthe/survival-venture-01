@@ -2,6 +2,7 @@ import { existsSync, readdirSync, readFileSync, statSync, writeFileSync, mkdirSy
 import path from 'node:path';
 import {
   buildComplianceReceipt,
+  buildSanitizedCurlFromHar,
   decryptVault,
   exportJunitXml,
   exportSarif,
@@ -33,7 +34,7 @@ import {
 import { resolveCliLicense } from './license.js';
 
 const SCAN_SCHEMA = {
-  booleanFlags: new Set(['stdin', 'batch', 'help', 'version']),
+  booleanFlags: new Set(['stdin', 'batch', 'errors-only', 'help', 'version']),
   valueFlags: new Set([
     'format',
     'input-format',
@@ -52,7 +53,7 @@ const REHYDRATE_SCHEMA = {
   valueFlags: new Set(['input', 'vault', 'passphrase', 'out', 'license-key']),
 } as const;
 
-const OUTPUT_FORMATS = ['text', 'json', 'markdown', 'sarif', 'junit', 'html'] as const;
+const OUTPUT_FORMATS = ['text', 'json', 'markdown', 'sarif', 'junit', 'html', 'curl'] as const;
 const REDACTION_MODES = ['mask', 'tokenize', 'partial', 'pseudonym'] as const;
 const FAIL_ON_VALUES = ['critical', 'high', 'medium', 'low', 'none'] as const;
 const INPUT_FORMAT_VALUES = [
@@ -81,17 +82,18 @@ export function printRedactrailHelp(): void {
       '  redactrail rehydrate --input <file> --vault <file> [--passphrase <pass>] [--out <file>]',
       '',
       'Scan Options:',
-      '  --stdin                                         Read input from standard input',
-      '  --format text|json|markdown|sarif|junit|html    Report output format (default: text)',
+      '  --stdin                                              Read input from standard input',
+      '  --format text|json|markdown|sarif|junit|html|curl    Report output format (default: text)',
       '  --input-format auto|har|json|jsonl|csv|tsv|env|sql|log|text',
-      '  --mode mask|tokenize|partial|pseudonym   Redaction mode (default: mask)',
-      '  --out <file|dir|zip>                     Write sanitized output',
-      '  --report-out <file>                      Write formatted report to file',
-      '  --vault-out <file>                       Write reversible vault JSON',
-      '  --batch                                  (Pro) Scan directory or .zip archive',
-      '  --policy <file>                          (Pro) Load .redactrail.yml/.json policy',
-      '  --fail-on critical|high|medium|low|none  Exit code 1 threshold (default: high)',
-      '  --license-key <key>                      Offline license key (or ZEROEGRESS_LICENSE_KEY)',
+      '  --mode mask|tokenize|partial|pseudonym               Redaction mode (default: mask)',
+      '  --errors-only                                        Filter HAR 1.2 entries to 4xx/5xx errors',
+      '  --out <file|dir|zip>                                 Write sanitized output',
+      '  --report-out <file>                                  Write formatted report to file',
+      '  --vault-out <file>                                   Write reversible vault JSON',
+      '  --batch                                              (Pro) Scan directory or .zip archive',
+      '  --policy <file>                                      (Pro) Load .redactrail.yml/.json policy',
+      '  --fail-on critical|high|medium|low|none              Exit code 1 threshold (default: high)',
+      '  --license-key <key>                                  Offline license key (or ZEROEGRESS_LICENSE_KEY)',
       '',
       'Exit Codes:',
       '  0  No findings above --fail-on threshold',
@@ -179,6 +181,7 @@ async function runScan(argv: readonly string[]): Promise<number> {
 
   const useStdin = getBooleanFlag(parsed.flags, 'stdin');
   const isBatchFlag = getBooleanFlag(parsed.flags, 'batch');
+  const errorsOnly = getBooleanFlag(parsed.flags, 'errors-only');
   const outFormat = validateEnumFlag(
     getStringFlag(parsed.flags, 'format'),
     OUTPUT_FORMATS,
@@ -252,6 +255,9 @@ async function runScan(argv: readonly string[]): Promise<number> {
   }
 
   if (batchMode) {
+    if (outFormat === 'curl') {
+      throw new CliUsageError('--format curl is only supported for single-file or --stdin HAR 1.2 scans.');
+    }
     if (useStdin || !targetPath) {
       throw new CliUsageError('--batch requires a directory or .zip file path.');
     }
@@ -368,6 +374,7 @@ async function runScan(argv: readonly string[]): Promise<number> {
       format: inputFormat,
       mode,
       policy: compiledPolicy,
+      harOptions: { errorsOnly },
       includeDiff: true,
       verifyResidual: true,
     });
@@ -383,33 +390,47 @@ async function runScan(argv: readonly string[]): Promise<number> {
     writeFileChecked(vaultOutPath, serializeVault(scanResult.vault), '--vault-out');
   }
 
-  const reportText = renderReport(
-    outFormat,
-    fileLabel,
-    scanResult.auditFindings,
-    [
+  let reportText: string;
+  if (outFormat === 'curl') {
+    if (scanResult.detectedFormat !== 'har') {
+      throw new CliUsageError(
+        `--format curl requires HAR 1.2 input (detected format: "${scanResult.detectedFormat}").`,
+      );
+    }
+    const curlBody = buildSanitizedCurlFromHar(scanResult.sanitized, {
+      errorsOnly,
+      maxEntries: 50,
+    });
+    reportText = curlBody.length > 0 ? `${curlBody}\n` : '# No matching HAR requests.\n';
+  } else {
+    reportText = renderReport(
+      outFormat,
+      fileLabel,
+      scanResult.auditFindings,
+      [
+        {
+          name: fileLabel,
+          inputSha256: scanResult.summary.inputSha256,
+          outputSha256: scanResult.summary.outputSha256,
+          findings: scanResult.findings,
+          auditFindings: scanResult.auditFindings,
+        },
+      ],
       {
-        name: fileLabel,
-        inputSha256: scanResult.summary.inputSha256,
-        outputSha256: scanResult.summary.outputSha256,
-        findings: scanResult.findings,
-        auditFindings: scanResult.auditFindings,
+        tool: 'redactrail',
+        file: fileLabel,
+        format: scanResult.format,
+        mode: scanResult.mode,
+        summary: scanResult.summary,
+        residualRisk: {
+          passed: scanResult.residualRisk.passed,
+          enabledResidualCount: scanResult.residualRisk.enabledResidualCount,
+        },
+        findings: scanResult.auditFindings,
       },
-    ],
-    {
-      tool: 'redactrail',
-      file: fileLabel,
-      format: scanResult.format,
-      mode: scanResult.mode,
-      summary: scanResult.summary,
-      residualRisk: {
-        passed: scanResult.residualRisk.passed,
-        enabledResidualCount: scanResult.residualRisk.enabledResidualCount,
-      },
-      findings: scanResult.auditFindings,
-    },
-    `Format: ${scanResult.format} | Mode: ${scanResult.mode} | Findings: ${scanResult.auditFindings.length} | Residual: ${scanResult.residualRisk.enabledResidualCount}`,
-  );
+      `Format: ${scanResult.format} | Mode: ${scanResult.mode} | Findings: ${scanResult.auditFindings.length} | Residual: ${scanResult.residualRisk.enabledResidualCount}`,
+    );
+  }
 
   if (reportOutPath) {
     writeFileChecked(reportOutPath, reportText, '--report-out');

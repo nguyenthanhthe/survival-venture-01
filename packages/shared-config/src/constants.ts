@@ -11,7 +11,7 @@ export const REPO_URL = `https://github.com/${REPO_SLUG}` as const;
 
 export const DEFAULT_BASE_PATH = '/survival-venture-01/' as const;
 export const DEFAULT_OSS_ORIGIN = 'https://nguyenthanhthe.github.io' as const;
-export const DEFAULT_COMMERCIAL_ORIGIN = 'https://zeroegress.pages.dev' as const;
+export const DEFAULT_COMMERCIAL_ORIGIN = 'https://zeroegress-devsec-suite.pages.dev' as const;
 
 export const DEFAULT_SPONSORS_URL = 'https://github.com/sponsors/nguyenthanhthe' as const;
 export const DEFAULT_PRO_REQUEST_ISSUE_URL =

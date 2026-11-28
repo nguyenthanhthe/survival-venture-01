@@ -86,4 +86,12 @@
   - Tagged and published `v1.0.0` (and floating `v1` Action tag) for Track C standalone CLI bundles + offline web archive + `SHA256SUMS.txt`.
 - **Remaining External Account / KYC Gates (Cannot Run in VM Without Owner Accounts):** `CP-2` (Cloudflare Pages account/token), `CP-3` (Polar.sh/Creem MoR KYC + off-repo production signing key custody), `CP-4` (GitHub Sponsors tax/payout web onboarding), `CP-5` (npm Trusted Publisher OIDC / Marketplace click-through).
 
+### Entry 008 — `2026-11-28T10:42:00Z` — CP-2 Live on Cloudflare Pages & CP-3 Offline Production Keyring Shipped
+- **Cost / Revenue Delta:** `$0.00` spend / `$0.00` revenue (Balance: `$0.00`).
+- **Live Operations Executed on Owner Local Machine:**
+  - **CP-2 Completed (Track B Live):** Created Cloudflare Pages project `zeroegress-devsec-suite` (`VITE_DEPLOY_MODE=commercial`, `VITE_BASE_PATH=/`), updated `DEFAULT_COMMERCIAL_ORIGIN` to `https://zeroegress-devsec-suite.pages.dev`, deployed the 20-asset commercial bundle + strict `_headers` HTTP CSP directly to production, verified **14/14 routes & assets HTTP 200** with `Content-Security-Policy` (`frame-ancestors 'none'`) and `X-Content-Type-Options: nosniff`, and configured `CLOUDFLARE_ACCOUNT_ID` in GitHub repo secrets.
+  - **CP-3 Offline Production Keys Completed:** Generated offline ES256 keypair (`kid: prod-k1`) strictly outside Git in an owner-only local vault, minted & cryptographically verified 600 production license keys across all 6 Pro/Team SKUs (100/SKU), committed ONLY the public JWK (zero private coordinate `d`) to `PROD_PUBLIC_KEYS` in `packages/shared-license/src/publicKeys.ts`, and verified `71/71` license & config tests pass.
+- **Remaining Strict Web-KYC / Account-Auth Gates:** Polar.sh/Creem MoR KYC + 6 checkout URLs (`CP-3`), optional `CLOUDFLARE_API_TOKEN` for CI auto-redeploy (`CP-2` automation), GitHub Sponsors tax/payout onboarding (`CP-4`), and npmjs.com OIDC Trusted Publisher + Marketplace Developer Agreement click-through (`CP-5`).
+
+
 

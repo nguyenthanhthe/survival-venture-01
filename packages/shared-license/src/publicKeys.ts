@@ -22,9 +22,17 @@ export const DEV_TEST_PUBLIC_KEYS: Readonly<Record<string, JsonWebKey>> = Object
 });
 
 /**
- * Production public keys populated ONLY after off-repo key generation (CP-3).
+ * Production public keys populated after off-repo key generation (CP-3).
+ * Private signing JWK for 'prod-k1' is stored strictly offline outside Git.
  */
-export const PROD_PUBLIC_KEYS: Readonly<Record<string, JsonWebKey>> = Object.freeze({});
+export const PROD_PUBLIC_KEYS: Readonly<Record<string, JsonWebKey>> = Object.freeze({
+  'prod-k1': Object.freeze({
+    kty: 'EC',
+    crv: 'P-256',
+    x: '_i-3QvZMljxJlrIUNzNmE2qNChSaA8_CsSJoge7nFoo',
+    y: '2hemRMLSAgG1ZcGnvXYumrNfstXiUSTJypAI_qyWTnI',
+  }),
+});
 
 /**
  * Default verification keyring combining labeled dev-test public keys and production public keys.

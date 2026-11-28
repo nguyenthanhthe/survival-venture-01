@@ -7,8 +7,8 @@
 | ID | Gate | Priority | Est. Time | Status | Unlocks |
 |---|---|---|---|---|---|
 | **CP-1** | Make GitHub repo Public & enable GitHub Pages (Actions) | **P0 (Critical)** | ~1 min | `COMPLETED` | Live Track A OSS Demo (`https://nguyenthanhthe.github.io/survival-venture-01/` — 11/11 routes HTTP 200), unlimited public Actions mins, public `v1.0.0` Releases & Action reuse |
-| **CP-2** | Connect repo to Cloudflare Pages Free (Track B) | **P1 (High)** | ~1 min | `OPEN` | 100% ToS-compliant `$0/mo` commercial SaaS storefront with unlimited bandwidth |
-| **CP-3** | Set up Polar.sh (or Creem/Gumroad) MoR + mint production keys | **P1 (High)** | ~2 min | `OPEN` | Real `$` revenue collection, automated VAT/sales tax compliance, live Pro/Team license pool |
+| **CP-2** | Connect repo to Cloudflare Pages Free (Track B) | **P1 (High)** | ~1 min | `COMPLETED` | Live Track B commercial storefront (`https://zeroegress-devsec-suite.pages.dev/` — 14/14 routes & assets HTTP 200 with strict HTTP CSP header); `CLOUDFLARE_ACCOUNT_ID` secret set (optional `CLOUDFLARE_API_TOKEN` for CI auto-redeploy) |
+| **CP-3** | Set up Polar.sh (or Creem/Gumroad) MoR + mint production keys | **P1 (High)** | ~2 min | `PARTIAL` | Offline `prod-k1` ES256 keypair + 600 SKU keys minted outside Git and public JWK committed to `PROD_PUBLIC_KEYS`; remaining gate: Polar.sh/Creem KYC & 6 checkout URLs in `commerce.ts` |
 | **CP-4** | Enroll in GitHub Sponsors | **P2 (Optional)** | ~2 min | `OPEN` | `0%`-fee OSS funding rail compliant on GitHub Pages (`.github/FUNDING.yml`) |
 | **CP-5** | Configure npm Trusted Publisher (OIDC) / Marketplace Action | **P3 (Optional)** | ~2 min | `OPEN` | Direct `npmjs.com` CLI package publishing (interim distribution live via GitHub Releases `v1.0.0`) |
 
@@ -25,23 +25,20 @@
 
 ---
 
-## CP-2 — Connect Cloudflare Pages Free for Track B Commercial Hosting (P1 — ~1 min)
+## CP-2 — Connect Cloudflare Pages Free for Track B Commercial Hosting (P1 — Completed)
 
-- **Status:** `OPEN`
-- **Why This Is an External Gate:** GitHub Pages Terms of Service prohibit commercial SaaS/e-commerce storefronts, whereas **Cloudflare Pages Free** explicitly allows commercial SaaS at `$0/mo` (no credit card, unlimited static bandwidth). Connecting Cloudflare requires human account sign-in/OAuth.
-- **Exact 1-Minute Action (Choose Option A or Option B):**
-  - **Option A (Fastest — Cloudflare Git Integration):** Sign in to `https://dash.cloudflare.com/` → **Workers & Pages** → **Create** → **Pages** → **Connect to Git** → select `nguyenthanhthe/survival-venture-01` with:
-    - **Build command:** `pnpm install --frozen-lockfile && pnpm build:commercial`
-    - **Build output directory:** `apps/web/dist`
-    - **Environment variables:** `NODE_VERSION=22`, `VITE_DEPLOY_MODE=commercial`, `VITE_BASE_PATH=/`
-  - **Option B (GitHub Actions Deploy):** Create a Cloudflare API token with `Cloudflare Pages: Edit` permission, then add `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` to `https://github.com/nguyenthanhthe/survival-venture-01/settings/secrets/actions` to activate `.github/workflows/deploy-cloudflare.yml`.
-- **Unblocked Parallel Engineering Proceeding Right Now:** `pnpm build:commercial`, Cloudflare strict CSP `_headers`, `.github/workflows/deploy-cloudflare.yml`, and full dual-track `oss-demo` / `commercial` E2E verification.
+- **Status:** `COMPLETED` (`2026-11-28T10:42:00Z`, created project & published Track B production bundle via Cloudflare Pages).
+- **Verified Outcomes:**
+  1. Cloudflare Pages project `zeroegress-devsec-suite` created with `VITE_DEPLOY_MODE=commercial`, `VITE_BASE_PATH=/`, `NODE_VERSION=22`, and strict `_headers` HTTP CSP (`frame-ancestors 'none'`).
+  2. Live Track B commercial site verified **HTTP 200** across all 11 pre-rendered routes + `sitemap.xml`, `robots.txt`, and `og/suite.svg` at `https://zeroegress-devsec-suite.pages.dev/` (14/14 passed).
+  3. `CLOUDFLARE_ACCOUNT_ID` configured in GitHub Actions repository secrets.
+- **Optional CI Auto-Redeploy Enhancement:** Add a scoped `CLOUDFLARE_API_TOKEN` (`Cloudflare Pages: Edit`) secret in repository Actions secrets (or connect GitHub in Cloudflare Pages dashboard) so `.github/workflows/deploy-cloudflare.yml` redeploys automatically on every push to `main`.
 
 ---
 
-## CP-3 — Merchant-of-Record Checkout & Offline Production License Key Pool (P1 — ~2 min)
+## CP-3 — Merchant-of-Record Checkout & Offline Production License Key Pool (P1 — Partial: Prod Keys Done, MoR KYC Open)
 
-- **Status:** `OPEN`
+- **Status:** `PARTIAL` (`prod-k1` offline keypair + 600 SKU license keys completed on operator machine outside Git; public JWK published in `packages/shared-license/src/publicKeys.ts` with zero private key coordinates; Polar.sh/Creem MoR checkout links pending human KYC/payout onboarding).
 - **Why This Is an External Gate:** Lawful payment collection and global VAT/sales-tax compliance require human identity/KYC + bank/Stripe Connect verification. Production signing private keys must also be generated and stored strictly offline outside this repository.
 - **Warning (Verified Nov 2026):** **Do NOT use Lemon Squeezy** — it closed new store sign-ups on **November 16, 2026** and shuts down **March 31, 2027**. Use **Polar.sh** (`$0/mo`, `5% + $0.50`, MoR, GitHub-native) or **Creem** (`$0/mo`, `3.9% + $0.40`, MoR) or **Gumroad** fallback.
 - **Exact 2-Minute Action:**

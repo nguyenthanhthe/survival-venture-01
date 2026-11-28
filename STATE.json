@@ -2,7 +2,7 @@
   "venture_id": "survival-venture-01",
   "venture_name": "ZeroEgress DevSec Suite",
   "started_at": "2026-11-27T15:41:49Z",
-  "updated_at": "2026-11-28T10:04:00Z",
+  "updated_at": "2026-11-28T10:42:00Z",
   "runway_days_total": 30,
   "runway_expires_at": "2026-12-27T15:41:49Z",
   "day_number": 1,
@@ -21,9 +21,9 @@
     "track_b_cloudflare_pages": {
       "mode": "commercial",
       "base_path": "/",
-      "target_url": "https://<project>.pages.dev/",
-      "live_url": null,
-      "status": "blocked_by_cp2",
+      "target_url": "https://zeroegress-devsec-suite.pages.dev/",
+      "live_url": "https://zeroegress-devsec-suite.pages.dev/",
+      "status": "live",
       "tos_scope": "Commercial Pro/Team checkout (Polar.sh/Creem/Gumroad), offline license activation, B2B invoice generator"
     },
     "track_c_github_releases": {
@@ -47,7 +47,7 @@
       "live_url": "https://nguyenthanhthe.github.io/survival-venture-01/redactrail/",
       "target_urls": {
         "track_a_oss_demo": "https://nguyenthanhthe.github.io/survival-venture-01/redactrail/",
-        "track_b_commercial": "pending:CP-2"
+        "track_b_commercial": "https://zeroegress-devsec-suite.pages.dev/redactrail/"
       },
       "live_verified": true,
       "metrics": {
@@ -70,7 +70,7 @@
       "live_url": "https://nguyenthanhthe.github.io/survival-venture-01/pipeguard/",
       "target_urls": {
         "track_a_oss_demo": "https://nguyenthanhthe.github.io/survival-venture-01/pipeguard/",
-        "track_b_commercial": "pending:CP-2"
+        "track_b_commercial": "https://zeroegress-devsec-suite.pages.dev/pipeguard/"
       },
       "live_verified": true,
       "metrics": {
@@ -107,17 +107,17 @@
       "id": "CP-2",
       "title": "Connect repository to Cloudflare Pages Free (or add CLOUDFLARE_API_TOKEN + CLOUDFLARE_ACCOUNT_ID secrets)",
       "priority": "P1",
-      "status": "open",
+      "status": "completed",
       "estimated_human_minutes": 1,
-      "blocks": "Live Track B ToS-compliant $0 commercial SaaS deployment (requires external Cloudflare account OAuth / API token not present in VM)"
+      "blocks": "Completed 2026-11-28T10:42Z — Track B live at https://zeroegress-devsec-suite.pages.dev/ (11/11 routes + sitemap/robots/OG HTTP 200 with strict HTTP CSP header; CLOUDFLARE_ACCOUNT_ID secret set; optional CLOUDFLARE_API_TOKEN enables CI auto-redeploy)"
     },
     {
       "id": "CP-3",
       "title": "Create Polar.sh (or Creem/Gumroad) MoR checkout links & mint offline production license keys",
       "priority": "P1",
-      "status": "open",
+      "status": "partial",
       "estimated_human_minutes": 2,
-      "blocks": "Real customer Pro/Team checkout revenue & off-repo production license key pool (requires human KYC/banking & local private-key custody; Lemon Squeezy rejected: closed Nov 16, 2026)"
+      "blocks": "Offline prod-k1 ES256 keypair + 600 SKU license keys generated outside Git and public JWK added to PROD_PUBLIC_KEYS; remaining human gate is Polar.sh/Creem KYC/payout onboarding + pasting 6 checkout URLs into commerce.ts"
     },
     {
       "id": "CP-4",
@@ -137,5 +137,5 @@
     }
   ],
   "last_verified_commit": "9c7da6b",
-  "next_action": "Track A (https://nguyenthanhthe.github.io/survival-venture-01/) and Track C (v1.0.0 Release + Action) are live; await owner account/KYC setup for CP-2 (Cloudflare Pages) and CP-3 (Polar.sh/Creem MoR + off-repo prod keypair) to turn on paid checkout."
+  "next_action": "Track A (https://nguyenthanhthe.github.io/survival-venture-01/), Track B (https://zeroegress-devsec-suite.pages.dev/), Track C (v1.0.0), and offline prod-k1 keyring + 600 SKU keys are live; remaining owner web KYC/auth gates are Polar.sh/Creem checkout URLs (CP-3), optional CLOUDFLARE_API_TOKEN for CI auto-redeploy, GitHub Sponsors (CP-4), and npm Trusted Publisher / Marketplace agreement (CP-5)."
 }

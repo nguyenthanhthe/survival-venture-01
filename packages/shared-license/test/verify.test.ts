@@ -52,8 +52,20 @@ describe('@suite/license verifyLicenseKey', () => {
     }
   });
 
-  it('keeps PROD_PUBLIC_KEYS empty in M1 and isolates production keyrings from demo keys', async () => {
-    expect(Object.keys(PROD_PUBLIC_KEYS)).toHaveLength(0);
+  it('exposes only public JWK coordinates in PROD_PUBLIC_KEYS and isolates production keyrings from demo keys', async () => {
+    expect(Object.keys(PROD_PUBLIC_KEYS)).toContain('prod-k1');
+    for (const jwk of Object.values(PROD_PUBLIC_KEYS)) {
+      expect('d' in jwk).toBe(false);
+    }
+
+    const demoAgainstProdRing = await verifyLicenseKey(DEV_TEST_DEMO_LICENSE_KEY, 'suite', {
+      publicKeys: PROD_PUBLIC_KEYS,
+    });
+    expect(demoAgainstProdRing).toEqual({
+      valid: false,
+      algorithm: 'ES256',
+      error: 'UNKNOWN_KEY_ID',
+    });
 
     const prodPair = await generateKeyPair('ES256');
     const prodPayload: LicensePayload = {

@@ -1,0 +1,14 @@
+- id: redactrail-scan
+  name: RedacTrail Secret & PII Scan (Zero-Egress)
+  description: Blocks accidental commits containing 102+ API secret patterns, private keys, or high-severity credential leaks using standalone local RedacTrail CLI.
+  entry: scripts/pre-commit-zeroegress.sh redactrail
+  language: script
+  types: [text]
+  exclude: '(^|/)(package-lock\.json|pnpm-lock\.yaml|yarn\.lock)$'
+
+- id: pipeguard-audit
+  name: PipeGuard CI/CD, Dockerfile & K8s Audit (Zero-Egress)
+  description: Audits GitHub Actions workflows, Dockerfiles, Docker Compose, and Kubernetes manifests for high-severity security issues before commit.
+  entry: scripts/pre-commit-zeroegress.sh pipeguard
+  language: script
+  files: '(^\.github/workflows/.*\.ya?ml$|(^|/)Dockerfile(\.[^/]+)?$|(^|/)(docker-)?compose(\.[^/]+)?\.ya?ml$)'

@@ -85,6 +85,14 @@ jobs:
         with:
           sarif_file: pipeguard.sarif`;
 
+const PRE_COMMIT_SNIPPET = `# .pre-commit-config.yaml
+repos:
+  - repo: https://github.com/nguyenthanhthe/survival-venture-01
+    rev: v1.3.0
+    hooks:
+      - id: redactrail-scan
+      - id: pipeguard-audit`;
+
 const REDACTRAIL_POLICY = `version: 1
 failClosed: true
 allowlist:
@@ -135,6 +143,14 @@ export function DocsPage() {
       <section className="rounded-xl border border-slate-800 bg-slate-900/70 p-5 space-y-3">
         <h2 className="text-lg font-bold text-cyan-300">Reusable GitHub Action + SARIF Code Scanning</h2>
         <CopyCodeBlock title=".github/workflows/devsec-gate.yml" code={GITHUB_ACTION_SNIPPET} />
+      </section>
+
+      <section className="rounded-xl border border-slate-800 bg-slate-900/70 p-5 space-y-3">
+        <h2 className="text-lg font-bold text-emerald-300">Local pre-commit Hooks (Zero Upload)</h2>
+        <p className="text-xs text-slate-300">
+          Block leaked secrets and insecure CI/Docker manifests before they ever enter git history. Self-bootstraps and SHA-256 verifies <code>devsec-kit.mjs</code> once into your local cache, then runs 100% offline.
+        </p>
+        <CopyCodeBlock title=".pre-commit-config.yaml" code={PRE_COMMIT_SNIPPET} />
       </section>
 
       <section className="rounded-xl border border-slate-800 bg-slate-900/70 p-5 space-y-3">

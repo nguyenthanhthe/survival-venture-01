@@ -111,6 +111,24 @@ Self-bootstrapping composite Action (downloads & SHA-256 verifies `devsec-kit.mj
 
 ---
 
+## Local `pre-commit` Hooks (Zero Upload)
+
+Block leaked API keys and insecure CI/Docker manifests before they ever touch git history:
+
+```yaml
+# .pre-commit-config.yaml
+repos:
+  - repo: https://github.com/nguyenthanhthe/survival-venture-01
+    rev: v1.3.0
+    hooks:
+      - id: redactrail-scan
+      - id: pipeguard-audit
+```
+
+See [docs/pre-commit.md](docs/pre-commit.md) for SHA-256 caching and custom threshold options.
+
+---
+
 ## Reproducible Local Benchmarks (`node scripts/benchmark.mjs`)
 
 | Workload (Single-Core Node 22, Zero Network) | Avg Latency |
@@ -130,6 +148,7 @@ See full methodology and numbers in [docs/benchmarks.md](docs/benchmarks.md).
 - [Sanitizing HAR 1.2 Traces & Production Logs for LLM Debugging (Zero Cloud Upload)](docs/guides/har-sanitization-for-llm-debugging.md)
 - [2026 GitHub Actions Security & FinOps Hardening Guide (Whole-Minute Rounding, ARM64 & RCE Prevention)](docs/guides/github-actions-2026-cost-and-security-hardening.md)
 - [Dockerfile CIS & Kubernetes NSA/CISA Hardening with Deterministic `git apply` Auto-Fix](docs/guides/dockerfile-and-kubernetes-cis-hardening.md)
+- [Local `pre-commit` Hook Setup (Zero-Upload Secret & CI/Docker Gates)](docs/pre-commit.md)
 - [Reproducible Local Benchmarks](docs/benchmarks.md)
 - [Policy Configuration Examples (`.redactrail.yml` & `.pipeguard.yml`)](docs/launch-kit/policy-examples.md)
 
@@ -157,7 +176,7 @@ Need an accounting invoice for expense reimbursement or corporate procurement? G
 pnpm install --frozen-lockfile
 pnpm build
 pnpm typecheck
-pnpm test            # 388 unit tests across all core/shared packages
+pnpm test            # 390+ unit tests across all core/shared packages
 pnpm build:commercial
 ```
 

@@ -67,7 +67,7 @@ export const ROUTE_SEO_META: Readonly<Record<SuiteRoute, RouteSeoMeta>> = Object
       Object.freeze({
         question: 'What is the difference between RedacTrail and PipeGuard?',
         answer:
-          'RedacTrail detects and redacts PII, 55+ provider secrets, HAR cookies/headers, and AI prompt entities with reversible local tokenization, whereas PipeGuard statically audits GitHub Actions workflows, Dockerfiles, Kubernetes manifests, and Docker Compose files for security risks and 2026 CI runner cost waste.',
+          'RedacTrail detects and redacts PII, 102 secret rules across 94+ providers, HAR cookies/headers/bodies, and AI prompt entities with reversible local tokenization, whereas PipeGuard statically audits GitHub Actions workflows, Dockerfiles, Kubernetes manifests, and Docker Compose files for security risks and 2026 CI runner cost waste.',
       }),
       Object.freeze({
         question: 'How does offline perpetual licensing work without phone-home API calls?',
@@ -82,7 +82,7 @@ export const ROUTE_SEO_META: Readonly<Record<SuiteRoute, RouteSeoMeta>> = Object
     tool: 'redactrail',
     title: 'RedacTrail — Zero-Upload PII, Secret & Trace Sanitizer',
     description:
-      'Detect and sanitize PII, 55+ provider secrets, HAR traces, JSON, CSV, SQL, logs, and .env files 100% client-side with reversible AI tokens and compliance receipts.',
+      'Detect and sanitize PII, 102 secret rules across 94+ providers, HAR traces, JSON, CSV, SQL, logs, and .env files 100% client-side with reversible AI tokens and compliance receipts.',
     h1: 'RedacTrail: Browser-Local PII, Secret & Log Sanitizer',
     ogTitle: 'RedacTrail — 100% Client-Side PII & Secret Sanitizer',
     ogDescription:
@@ -111,7 +111,7 @@ export const ROUTE_SEO_META: Readonly<Record<SuiteRoute, RouteSeoMeta>> = Object
       Object.freeze({
         question: 'Can I enforce RedacTrail checks automatically in CI/CD pipelines?',
         answer:
-          'Yes. The standalone zero-dependency redactrail ESM CLI and reusable GitHub Action scan files, directories, or stdin locally and emit SARIF 2.1.0, JUnit XML, or HTML compliance receipts with deterministic exit codes.',
+          'Yes. The standalone zero-dependency redactrail ESM CLI, pre-commit hook, and reusable GitHub Action scan files, directories, or stdin locally and emit SARIF 2.1.0, Markdown, JUnit XML, or HTML compliance receipts with deterministic exit codes.',
       }),
     ]),
   }),
@@ -121,26 +121,33 @@ export const ROUTE_SEO_META: Readonly<Record<SuiteRoute, RouteSeoMeta>> = Object
     tool: 'redactrail',
     title: 'HAR File Sanitizer Online (100% Client-Side) — RedacTrail',
     description:
-      'Inspect HTTP Archive (.har) 1.2 traces and strip Authorization headers, Cookie/Set-Cookie values, JWTs, API keys, and sensitive payloads locally in your browser.',
+      'Active zero-upload replacement for archived HAR sanitizers. Inspect HAR 1.2 traces, scrub Authorization headers, Cookies, JWTs, query tokens & body PII, and export sanitized cURL commands locally.',
     h1: 'Client-Side HAR 1.2 Inspector & Selective Secret Sanitizer',
     ogTitle: 'Client-Side HAR 1.2 File Sanitizer — RedacTrail',
     ogDescription:
-      'Scrub auth headers, session cookies, query tokens, and body secrets from HAR files without uploading sensitive browser network traces to any server.',
+      'Scrub auth headers, session cookies, query tokens, JWTs, and response-body secrets from HAR files without uploading browser traces — plus 1-click sanitized cURL export.',
     ogImagePath: '/og/redactrail.svg',
     softwareCategory: 'SecurityApplication',
     defaultPreset: 'har-leak',
     keywords: Object.freeze([
       'HAR file sanitizer',
+      'Google har-sanitizer alternative',
       'scrub HAR cookies locally',
       'client-side HAR redactor',
       'remove Authorization header HAR',
-      'HAR 1.2 privacy tool',
+      'HAR to sanitized cURL',
+      'sanitize HAR for ChatGPT Claude',
     ]),
     faqItems: Object.freeze([
       Object.freeze({
         question: 'Why should HAR files never be uploaded to third-party online sanitizers?',
         answer:
           'Browser HAR exports contain live session cookies, Bearer tokens, CSRF tokens, API keys, and full response bodies. RedacTrail processes HAR files strictly inside your browser memory under connect-src self CSP so no credentials ever touch a remote server.',
+      }),
+      Object.freeze({
+        question: 'How does RedacTrail differ from Chrome sanitized HAR export or archived Google har-sanitizer?',
+        answer:
+          'Chrome built-in sanitized HAR export strips only three header types and empties cookies, leaving URL query tokens, form bodies, JWT claims, and response-body PII exposed. RedacTrail actively scrubs headers, query strings, request/response bodies, 102 secret rules, and checksum-verified PII while exporting valid HAR 1.2 or sanitized cURL commands.',
       }),
       Object.freeze({
         question: 'Does RedacTrail keep the sanitized HAR valid for Chrome DevTools and support tickets?',
@@ -203,7 +210,7 @@ export const ROUTE_SEO_META: Readonly<Record<SuiteRoute, RouteSeoMeta>> = Object
     h1: 'Zero-Upload Log, JSON, CSV, SQL & .env Secret Scrubber',
     ogTitle: 'Client-Side Log, JSON & .env Secret Scrubber — RedacTrail',
     ogDescription:
-      'Combine 55+ provider token fingerprints, checksum-verified PII detectors, and Shannon entropy heuristics without sending production logs off-device.',
+      'Combine 102 secret rules across 94+ providers, checksum-verified PII detectors, and Shannon entropy heuristics without sending production logs off-device.',
     ogImagePath: '/og/redactrail.svg',
     softwareCategory: 'SecurityApplication',
     defaultPreset: 'env-prod',
@@ -218,7 +225,7 @@ export const ROUTE_SEO_META: Readonly<Record<SuiteRoute, RouteSeoMeta>> = Object
       Object.freeze({
         question: 'How does RedacTrail avoid false positives on numbers and IDs?',
         answer:
-          'PII detectors validate mathematical checksums including Luhn for credit cards, ISO 7064 Mod-97 for IBANs, and valid US SSN area/group/serial rules, while the secret engine pairs 55+ provider prefixes with contextual key-name boosting and placeholder suppression.',
+          'PII detectors validate mathematical checksums including Luhn for credit cards, ISO 7064 Mod-97 for IBANs, and valid US SSN area/group/serial rules, while the secret engine pairs 102 secret rules across 94+ providers with contextual key-name boosting and placeholder suppression.',
       }),
       Object.freeze({
         question: 'Will scrubbing a .env, JSON, or CSV file corrupt comments or column counts?',

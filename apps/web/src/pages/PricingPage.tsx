@@ -10,6 +10,7 @@ import {
 } from '@suite/config';
 import { renderInvoiceHtml } from '@suite/reporters';
 import { downloadTextFile } from '../lib/download';
+import { CiRoiCalculator } from '../components/CiRoiCalculator';
 
 export interface PricingPageProps {
   commerce: CommerceConfig;
@@ -218,6 +219,10 @@ export function PricingPage({ commerce, onOpenLicenseModal }: PricingPageProps) 
           );
         })}
       </section>
+
+      <div id="roi-calculator">
+        <CiRoiCalculator />
+      </div>
 
       <section className="rounded-xl border border-slate-800 bg-slate-900/60 p-5 overflow-x-auto">
         <h2 className="text-lg font-bold text-white mb-3">Feature Comparison</h2>

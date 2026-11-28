@@ -26,6 +26,7 @@ import {
 } from '@suite/redactrail-core';
 import { getRouteMeta, type SuiteRoute } from '@suite/config';
 import { downloadBinaryFile, downloadTextFile } from '../lib/download';
+import { buildSanitizedCurlFromHar } from '../lib/harCurl';
 import { hasProAccess, type ActiveLicenseState } from '../lib/licenseStore';
 import { runRtBatchFiles, runRtBatchZip, runRtScan } from '../lib/workerClient';
 
@@ -58,7 +59,7 @@ const ROUTE_HEADERS: Partial<Record<SuiteRoute, { title: string; subtitle: strin
   },
   '/redactrail/log-env-scrubber/': {
     title: 'Zero-Upload Log, JSON, CSV, SQL & .env Secret Scrubber',
-    subtitle: '55+ provider fingerprints, Luhn/Mod-97 checksum PII validators, and Shannon entropy heuristics.',
+    subtitle: '102 secret rules across 94+ providers, Luhn/Mod-97 checksum PII validators, and Shannon entropy heuristics.',
   },
 };
 
@@ -730,16 +731,34 @@ export function RedacTrailPage({ route, license, onRequirePro }: RedacTrailPageP
                   : 'Ready'}
               </span>
               {scanResult && scanResult.sanitized.length > 0 && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    void navigator.clipboard?.writeText(scanResult.sanitized).catch(() => {});
-                    setStatusNotice('Copied sanitized output to clipboard (100% locally).');
-                  }}
-                  className="px-2 py-0.5 rounded border border-emerald-700/60 bg-emerald-950/60 hover:bg-emerald-900/60 text-[11px] font-semibold text-emerald-200 cursor-pointer"
-                >
-                  Copy Output
-                </button>
+                <>
+                  <button
+                    type="button"
+                    data-testid="rt-copy-ai-prompt"
+                    onClick={() => {
+                      const tokenNote =
+                        mode === 'tokenize'
+                          ? '\n(Placeholders like [TYPE_01] are reversible local tokens; keep them verbatim in your reply so I can rehydrate locally.)'
+                          : '';
+                      const promptBlock = `Here is a sanitized ${scanResult.detectedFormat.toUpperCase()} excerpt (scrubbed locally with ZeroEgress RedacTrail — ${scanResult.summary.enabledFindings} sensitive items redacted, ${scanResult.residualRisk.enabledResidualCount} residual):${tokenNote}\n\n\`\`\`${scanResult.detectedFormat === 'text' ? '' : scanResult.detectedFormat}\n${scanResult.sanitized}\n\`\`\``;
+                      void navigator.clipboard?.writeText(promptBlock).catch(() => {});
+                      setStatusNotice('Copied AI-safe prompt wrapper to clipboard (100% locally).');
+                    }}
+                    className="px-2 py-0.5 rounded border border-cyan-700/60 bg-cyan-950/60 hover:bg-cyan-900/60 text-[11px] font-semibold text-cyan-200 cursor-pointer"
+                  >
+                    Copy AI Prompt
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      void navigator.clipboard?.writeText(scanResult.sanitized).catch(() => {});
+                      setStatusNotice('Copied sanitized output to clipboard (100% locally).');
+                    }}
+                    className="px-2 py-0.5 rounded border border-emerald-700/60 bg-emerald-950/60 hover:bg-emerald-900/60 text-[11px] font-semibold text-emerald-200 cursor-pointer"
+                  >
+                    Copy Output
+                  </button>
+                </>
               )}
             </div>
           </div>
@@ -803,16 +822,39 @@ export function RedacTrailPage({ route, license, onRequirePro }: RedacTrailPageP
                   : 'Paste or load a HAR 1.2 file to inspect request methods, statuses, timings, and secret counts.'}
               </p>
             </div>
-            <label className="inline-flex items-center gap-2 text-xs text-slate-200 cursor-pointer">
-              <input
-                type="checkbox"
-                data-testid="rt-har-filter-errors"
-                checked={harErrorsOnly}
-                onChange={(e) => setHarErrorsOnly(e.target.checked)}
-                className="rounded border-slate-600"
-              />
-              Filter 4xx / 5xx Errors Only
-            </label>
+            <div className="flex flex-wrap items-center gap-3">
+              {scanResult && scanResult.detectedFormat === 'har' && (
+                <button
+                  type="button"
+                  data-testid="rt-har-copy-curl"
+                  onClick={() => {
+                    const curlCmd = buildSanitizedCurlFromHar(scanResult.sanitized, {
+                      errorsOnly: harErrorsOnly,
+                      maxEntries: 10,
+                    });
+                    if (!curlCmd) {
+                      setStatusNotice('No matching HAR requests available to export as cURL.');
+                      return;
+                    }
+                    void navigator.clipboard?.writeText(curlCmd).catch(() => {});
+                    setStatusNotice('Copied sanitized cURL command(s) to clipboard (secrets scrubbed).');
+                  }}
+                  className="px-2.5 py-1 rounded border border-emerald-700/60 bg-emerald-950/60 hover:bg-emerald-900/60 text-[11px] font-semibold text-emerald-200 cursor-pointer"
+                >
+                  Copy Sanitized cURL
+                </button>
+              )}
+              <label className="inline-flex items-center gap-2 text-xs text-slate-200 cursor-pointer">
+                <input
+                  type="checkbox"
+                  data-testid="rt-har-filter-errors"
+                  checked={harErrorsOnly}
+                  onChange={(e) => setHarErrorsOnly(e.target.checked)}
+                  className="rounded border-slate-600"
+                />
+                Filter 4xx / 5xx Errors Only
+              </label>
+            </div>
           </div>
 
           <div data-testid="rt-har-table" className="overflow-x-auto">

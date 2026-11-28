@@ -23,11 +23,21 @@ node redactrail.mjs scan browser-capture.har --mode mask --out browser-capture.c
 What gets scrubbed automatically:
 1. Sensitive HTTP headers (`Authorization`, `Cookie`, `Set-Cookie`, `X-Api-Key`, `Proxy-Authorization`, `X-Auth-Token`).
 2. Query string secrets (`?api_key=...`, `?access_token=...`, `?sig=...`).
-3. 90+ provider secret formats (AWS, GCP, Stripe, GitHub, OpenAI, Anthropic, Slack, Supabase, Neon, etc.) and high-entropy credential values.
+3. **102 secret rules across 94+ providers** (AWS, GCP, Stripe, GitHub, OpenAI, Anthropic, Slack, Supabase, Neon, Tavily, LangSmith, Pinecone, DeepSeek, Mistral, Cloudflare, etc.) and high-entropy credential values.
 4. Checksum-validated PII (Luhn credit cards, Mod-97 IBANs, emails, SSNs, phones, IPv4/IPv6).
 5. JWT tokens (replaced while optionally surfacing safe non-secret metadata like `alg` and `exp`).
 
-In the Web Studio, enable **Filter 4xx / 5xx Errors Only** to isolate failing API calls before exporting.
+In the Web Studio, enable **Filter 4xx / 5xx Errors Only** to isolate failing API calls, then click **Copy Sanitized cURL** or **Copy AI Prompt** in one click.
+
+### Why RedacTrail vs. Chrome Sanitized Export & Archived `har-sanitizer` (2026)
+
+| Capability | Chrome DevTools Sanitized HAR | Google `har-sanitizer` (Archived Apr 2026) | **RedacTrail (ZeroEgress)** |
+| --- | :---: | :---: | :---: |
+| Strips `Authorization` & `Cookie` headers | Yes | Yes | **Yes** |
+| Scrubs query-string tokens, POST bodies & response PII | No | Partial | **Yes (102 secret rules + PII)** |
+| Works on `.env`, JSON, CSV, SQL & production logs | No | No | **Yes (9 auto-detected formats)** |
+| Reversible AI-prompt tokenization + AES-256-GCM vault | No | No | **Yes** |
+| 1-click Sanitized cURL + Standalone CLI + `pre-commit` | No | No | **Yes (MIT OSS)** |
 
 ---
 
